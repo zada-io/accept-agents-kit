@@ -1,0 +1,613 @@
+{
+  "about": "Test vectors v2 for the signed-approval extension: the agent, principal and amount claims (13 Nov 2026; agent, principal and attestation values are pairwise per company: za1:, zp1:, zb1:), the merchant handshake verifyAgentRequest, and receipts that state the company's amount, wording and agent. Check `approvals` as in v1. Check `agent_requests` in order with ONE replay store: confirm_body is the request as received, operation the company's OWN copy, options the company's settings; expect is ok or the refusal code, and for ok every field in `result` must equal the answer's. Check `receipts` with `agent` as the agent of the approval; for ok the receipt must carry `claims`.",
+  "extension": "zada.io/signed-approval",
+  "version": "1",
+  "vectors_version": 2,
+  "now": 1794700800,
+  "now_iso": "2026-11-15T00:00:00Z",
+  "service": {
+    "issuer": "https://approvals.example.net",
+    "jwks": {
+      "keys": [
+        {
+          "kty": "EC",
+          "crv": "P-256",
+          "x": "NhsdPrzeV_f294haDrCLqYHEYTvaZQM7yCVHIPBoakE",
+          "y": "Zw7HZPqdO6AI5dhouNKxsfxxQANt0utxJlohO0MnZQY",
+          "kid": "approvals-2026-11",
+          "use": "sig",
+          "alg": "ES256"
+        }
+      ]
+    }
+  },
+  "company": {
+    "audience": "https://auth.shop.example",
+    "accepted_services": [
+      "https://approvals.example.net"
+    ],
+    "jwks": {
+      "keys": [
+        {
+          "kty": "EC",
+          "crv": "P-256",
+          "x": "SWmA3u6Yg_vVh2va1ODzqoMUDU_1HwHtrvktQQ4zuDk",
+          "y": "AhCbTYtNiOsWCfj7OMcVBSlKY7sRSbYvtQ84NGAsHm0",
+          "kid": "shop-receipts-1",
+          "use": "sig",
+          "alg": "ES256"
+        }
+      ]
+    }
+  },
+  "fingerprints": [],
+  "approvals": [
+    {
+      "name": "every new claim, well formed",
+      "expect": "ok",
+      "operation": {
+        "operation_id": "ord_2Vb7",
+        "revision": 1,
+        "state": "proposed",
+        "summary": "Order 40 boxes of A4 paper. SEK 6,000.00 on invoice, 30 days.",
+        "terms": {
+          "total": {
+            "amount": 600000,
+            "currency": "SEK"
+          },
+          "payment": {
+            "method": "invoice",
+            "days": 30
+          }
+        },
+        "expires_at": "2026-11-15T00:20:00Z",
+        "user_approval_required": false
+      },
+      "confirm": {
+        "approved_by": "user",
+        "sub": "cust_5512"
+      },
+      "approval": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLWFwcHJvdmFsK2p3dCIsImtpZCI6ImFwcHJvdmFscy0yMDI2LTExIn0.eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImF1ZCI6Imh0dHBzOi8vYXV0aC5zaG9wLmV4YW1wbGUiLCJzdWIiOiJjdXN0XzU1MTIiLCJvcGVyYXRpb25faWQiOiJvcmRfMlZiNyIsInJldmlzaW9uIjoxLCJ0ZXJtc19oYXNoIjoicGI3Y2ZtZEY2bXJQcHFJSVdqWkl0TWItX0k3M2QxZ1JiQ1FER0g3YXJXNCIsImFwcHJvdmVkX2J5IjoidXNlciIsImlkZW50aXR5X3NvdXJjZSI6InphZGFfaWQiLCJhc3N1cmFuY2VfbGV2ZWwiOiJkb2N1bWVudC9zb2Z0d2FyZSIsInNpZ25hdHVyZV90eXBlIjoiZGV2aWNlX2tleSIsImFnZW50IjoiemExOkdDZ25JWGw0NkVEUm0yb2NCQXBjUXk0NGt5T1lFQ2ExWFJIM2l0OVNsT1EiLCJhZ2VudF9hdHRlc3RhdGlvbiI6W3sidHlwZSI6Im9hdXRoX2NsaWVudCIsInZhbHVlIjoiemIxOnZGSDM3T1F4SWNJMTYxdVVaS2hNSlE1bnlOWkJYNkxhOVZhTklQNFJsWTQiLCJzb3VyY2UiOiJvYnNlcnZlZCIsIm5hbWUiOiJBbiBhc3Npc3RhbnQifV0sInByaW5jaXBhbCI6InpwMTpieWNNZXZlcC14czFPdUlhUW44QXF4SndhcWdKbGVvRmt5cXJOTTJzN1F3IiwiYW1vdW50Ijo2MDAwMDAsImN1cnJlbmN5IjoiU0VLIiwiYW1vdW50X3N0YXRlZF9ieSI6ImFnZW50IiwiaW5wdXRfdHlwZSI6ImJpb21ldHJpYyIsImFwcHJvdmVkX2F0IjoiMjAyNi0xMS0xNFQyMzo1OTozMC4wMDBaIiwiaWF0IjoxNzk0NzAwNzcwLCJleHAiOjE3OTQ3MDEwNzAsImp0aSI6ImFwcl92Ml8xIn0.F0im1smpyuT0NxUFgJMs5pc8n47kewwIQTsFdZTFgiXEwAfx4AWWWrZlGGEFfD2p9r_ZXPMAv0xNIFcFaOgmrg"
+    },
+    {
+      "name": "none of the new claims (an approval from before 13 Nov 2026)",
+      "expect": "ok",
+      "operation": {
+        "operation_id": "ord_2Vb7",
+        "revision": 1,
+        "state": "proposed",
+        "summary": "Order 40 boxes of A4 paper. SEK 6,000.00 on invoice, 30 days.",
+        "terms": {
+          "total": {
+            "amount": 600000,
+            "currency": "SEK"
+          },
+          "payment": {
+            "method": "invoice",
+            "days": 30
+          }
+        },
+        "expires_at": "2026-11-15T00:20:00Z",
+        "user_approval_required": false
+      },
+      "confirm": {
+        "approved_by": "standing_permission"
+      },
+      "approval": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLWFwcHJvdmFsK2p3dCIsImtpZCI6ImFwcHJvdmFscy0yMDI2LTExIn0.eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImF1ZCI6Imh0dHBzOi8vYXV0aC5zaG9wLmV4YW1wbGUiLCJvcGVyYXRpb25faWQiOiJvcmRfMlZiNyIsInJldmlzaW9uIjoxLCJ0ZXJtc19oYXNoIjoicGI3Y2ZtZEY2bXJQcHFJSVdqWkl0TWItX0k3M2QxZ1JiQ1FER0g3YXJXNCIsImFwcHJvdmVkX2J5Ijoic3RhbmRpbmdfcGVybWlzc2lvbiIsImlucHV0X3R5cGUiOiJub25lIiwiYXBwcm92ZWRfYXQiOiIyMDI2LTExLTE0VDIzOjU5OjMwLjAwMFoiLCJpYXQiOjE3OTQ3MDA3NzAsImV4cCI6MTc5NDcwMTA3MCwianRpIjoiYXByX3YyXzIifQ.pg6MMuz4jU4T7uGm5yd2FIMPP9hnhS9D89fGWKUHUNUq4sbNlXSgh9ExbZFTpbrZMY9O55RiuswBqZR8TL7XLQ"
+    },
+    {
+      "name": "an amount that is not whole minor units",
+      "expect": "malformed",
+      "operation": {
+        "operation_id": "ord_2Vb7",
+        "revision": 1,
+        "state": "proposed",
+        "summary": "Order 40 boxes of A4 paper. SEK 6,000.00 on invoice, 30 days.",
+        "terms": {
+          "total": {
+            "amount": 600000,
+            "currency": "SEK"
+          },
+          "payment": {
+            "method": "invoice",
+            "days": 30
+          }
+        },
+        "expires_at": "2026-11-15T00:20:00Z",
+        "user_approval_required": false
+      },
+      "confirm": {
+        "approved_by": "standing_permission"
+      },
+      "approval": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLWFwcHJvdmFsK2p3dCIsImtpZCI6ImFwcHJvdmFscy0yMDI2LTExIn0.eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImF1ZCI6Imh0dHBzOi8vYXV0aC5zaG9wLmV4YW1wbGUiLCJvcGVyYXRpb25faWQiOiJvcmRfMlZiNyIsInJldmlzaW9uIjoxLCJ0ZXJtc19oYXNoIjoicGI3Y2ZtZEY2bXJQcHFJSVdqWkl0TWItX0k3M2QxZ1JiQ1FER0g3YXJXNCIsImFwcHJvdmVkX2J5Ijoic3RhbmRpbmdfcGVybWlzc2lvbiIsImlucHV0X3R5cGUiOiJub25lIiwiYXBwcm92ZWRfYXQiOiIyMDI2LTExLTE0VDIzOjU5OjMwWiIsImlhdCI6MTc5NDcwMDc3MCwiZXhwIjoxNzk0NzAxMDcwLCJqdGkiOiJhcHJfdjJfcmF3XzMiLCJhbW91bnQiOjYwMDAuNSwiY3VycmVuY3kiOiJTRUsiLCJhbW91bnRfc3RhdGVkX2J5IjoiYWdlbnQifQ.ta5yKrt93prB-eJ0H9St25LeHo-jSr1kVKAhlyvmKASa_ocRKhSqqRPsdF8HiqWPFQmNmTgf-RDGyBwQOQfTRA"
+    },
+    {
+      "name": "an amount without its currency",
+      "expect": "malformed",
+      "operation": {
+        "operation_id": "ord_2Vb7",
+        "revision": 1,
+        "state": "proposed",
+        "summary": "Order 40 boxes of A4 paper. SEK 6,000.00 on invoice, 30 days.",
+        "terms": {
+          "total": {
+            "amount": 600000,
+            "currency": "SEK"
+          },
+          "payment": {
+            "method": "invoice",
+            "days": 30
+          }
+        },
+        "expires_at": "2026-11-15T00:20:00Z",
+        "user_approval_required": false
+      },
+      "confirm": {
+        "approved_by": "standing_permission"
+      },
+      "approval": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLWFwcHJvdmFsK2p3dCIsImtpZCI6ImFwcHJvdmFscy0yMDI2LTExIn0.eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImF1ZCI6Imh0dHBzOi8vYXV0aC5zaG9wLmV4YW1wbGUiLCJvcGVyYXRpb25faWQiOiJvcmRfMlZiNyIsInJldmlzaW9uIjoxLCJ0ZXJtc19oYXNoIjoicGI3Y2ZtZEY2bXJQcHFJSVdqWkl0TWItX0k3M2QxZ1JiQ1FER0g3YXJXNCIsImFwcHJvdmVkX2J5Ijoic3RhbmRpbmdfcGVybWlzc2lvbiIsImlucHV0X3R5cGUiOiJub25lIiwiYXBwcm92ZWRfYXQiOiIyMDI2LTExLTE0VDIzOjU5OjMwWiIsImlhdCI6MTc5NDcwMDc3MCwiZXhwIjoxNzk0NzAxMDcwLCJqdGkiOiJhcHJfdjJfcmF3XzQiLCJhbW91bnQiOjYwMDAwMH0.U4ZShyl1t-jn6CRGgvmh4kylbWPPOcGi7SrQGLMbsjje2XHCw5ylW-n2K9QamSOnvqIxvapyLtyRnx_Ob7LUpg"
+    },
+    {
+      "name": "a principal that is not zp1:",
+      "expect": "malformed",
+      "operation": {
+        "operation_id": "ord_2Vb7",
+        "revision": 1,
+        "state": "proposed",
+        "summary": "Order 40 boxes of A4 paper. SEK 6,000.00 on invoice, 30 days.",
+        "terms": {
+          "total": {
+            "amount": 600000,
+            "currency": "SEK"
+          },
+          "payment": {
+            "method": "invoice",
+            "days": 30
+          }
+        },
+        "expires_at": "2026-11-15T00:20:00Z",
+        "user_approval_required": false
+      },
+      "confirm": {
+        "approved_by": "standing_permission"
+      },
+      "approval": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLWFwcHJvdmFsK2p3dCIsImtpZCI6ImFwcHJvdmFscy0yMDI2LTExIn0.eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImF1ZCI6Imh0dHBzOi8vYXV0aC5zaG9wLmV4YW1wbGUiLCJvcGVyYXRpb25faWQiOiJvcmRfMlZiNyIsInJldmlzaW9uIjoxLCJ0ZXJtc19oYXNoIjoicGI3Y2ZtZEY2bXJQcHFJSVdqWkl0TWItX0k3M2QxZ1JiQ1FER0g3YXJXNCIsImFwcHJvdmVkX2J5Ijoic3RhbmRpbmdfcGVybWlzc2lvbiIsImlucHV0X3R5cGUiOiJub25lIiwiYXBwcm92ZWRfYXQiOiIyMDI2LTExLTE0VDIzOjU5OjMwWiIsImlhdCI6MTc5NDcwMDc3MCwiZXhwIjoxNzk0NzAxMDcwLCJqdGkiOiJhcHJfdjJfcmF3XzUiLCJwcmluY2lwYWwiOiJjdXN0XzU1MTIifQ.roQ0l1g4Qo41kWJCLroavkd3sD4HpqxG386gB0KgeIhADVf1v7ootg5lxfTKKui8B5x-7p2IV0Vgm6uXYaMJ6Q"
+    },
+    {
+      "name": "an agent attestation with an unknown source",
+      "expect": "malformed",
+      "operation": {
+        "operation_id": "ord_2Vb7",
+        "revision": 1,
+        "state": "proposed",
+        "summary": "Order 40 boxes of A4 paper. SEK 6,000.00 on invoice, 30 days.",
+        "terms": {
+          "total": {
+            "amount": 600000,
+            "currency": "SEK"
+          },
+          "payment": {
+            "method": "invoice",
+            "days": 30
+          }
+        },
+        "expires_at": "2026-11-15T00:20:00Z",
+        "user_approval_required": false
+      },
+      "confirm": {
+        "approved_by": "standing_permission"
+      },
+      "approval": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLWFwcHJvdmFsK2p3dCIsImtpZCI6ImFwcHJvdmFscy0yMDI2LTExIn0.eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImF1ZCI6Imh0dHBzOi8vYXV0aC5zaG9wLmV4YW1wbGUiLCJvcGVyYXRpb25faWQiOiJvcmRfMlZiNyIsInJldmlzaW9uIjoxLCJ0ZXJtc19oYXNoIjoicGI3Y2ZtZEY2bXJQcHFJSVdqWkl0TWItX0k3M2QxZ1JiQ1FER0g3YXJXNCIsImFwcHJvdmVkX2J5Ijoic3RhbmRpbmdfcGVybWlzc2lvbiIsImlucHV0X3R5cGUiOiJub25lIiwiYXBwcm92ZWRfYXQiOiIyMDI2LTExLTE0VDIzOjU5OjMwWiIsImlhdCI6MTc5NDcwMDc3MCwiZXhwIjoxNzk0NzAxMDcwLCJqdGkiOiJhcHJfdjJfcmF3XzYiLCJhZ2VudF9hdHRlc3RhdGlvbiI6W3sidHlwZSI6Im9hdXRoX2NsaWVudCIsInZhbHVlIjoieCIsInNvdXJjZSI6Imd1ZXNzZWQifV19.S0uhA8oi9wxoag0I5kD8OSufuf4admQnnbFOHlAXVl6Qlfcw1HtkVsdguYQ7majNnoGzcwElUvVMlRR0LHlwHA"
+    }
+  ],
+  "agent_requests": [
+    {
+      "name": "the amount the person was shown is not the amount in the company's terms",
+      "expect": "amount_mismatch",
+      "note": "checked before the approval is used up",
+      "operation": {
+        "operation_id": "ord_2Vb7",
+        "revision": 1,
+        "state": "proposed",
+        "summary": "Order 40 boxes of A4 paper. SEK 6,000.00 on invoice, 30 days.",
+        "terms": {
+          "total": {
+            "amount": 600000,
+            "currency": "SEK"
+          },
+          "payment": {
+            "method": "invoice",
+            "days": 30
+          }
+        },
+        "expires_at": "2026-11-15T00:20:00Z",
+        "user_approval_required": false
+      },
+      "confirm_body": {
+        "revision": 1,
+        "approved_by": "user",
+        "extensions": {
+          "zada.io/signed-approval": {
+            "approval": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLWFwcHJvdmFsK2p3dCIsImtpZCI6ImFwcHJvdmFscy0yMDI2LTExIn0.eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImF1ZCI6Imh0dHBzOi8vYXV0aC5zaG9wLmV4YW1wbGUiLCJzdWIiOiJjdXN0XzU1MTIiLCJvcGVyYXRpb25faWQiOiJvcmRfMlZiNyIsInJldmlzaW9uIjoxLCJ0ZXJtc19oYXNoIjoicGI3Y2ZtZEY2bXJQcHFJSVdqWkl0TWItX0k3M2QxZ1JiQ1FER0g3YXJXNCIsImFwcHJvdmVkX2J5IjoidXNlciIsImlkZW50aXR5X3NvdXJjZSI6InphZGFfaWQiLCJhc3N1cmFuY2VfbGV2ZWwiOiJkb2N1bWVudC9zb2Z0d2FyZSIsInNpZ25hdHVyZV90eXBlIjoiZGV2aWNlX2tleSIsImFnZW50IjoiemExOkdDZ25JWGw0NkVEUm0yb2NCQXBjUXk0NGt5T1lFQ2ExWFJIM2l0OVNsT1EiLCJhZ2VudF9hdHRlc3RhdGlvbiI6W3sidHlwZSI6Im9hdXRoX2NsaWVudCIsInZhbHVlIjoiemIxOnZGSDM3T1F4SWNJMTYxdVVaS2hNSlE1bnlOWkJYNkxhOVZhTklQNFJsWTQiLCJzb3VyY2UiOiJvYnNlcnZlZCIsIm5hbWUiOiJBbiBhc3Npc3RhbnQifV0sInByaW5jaXBhbCI6InpwMTpieWNNZXZlcC14czFPdUlhUW44QXF4SndhcWdKbGVvRmt5cXJOTTJzN1F3IiwiYW1vdW50Ijo2MDAwMDAsImN1cnJlbmN5IjoiU0VLIiwiYW1vdW50X3N0YXRlZF9ieSI6ImFnZW50IiwiaW5wdXRfdHlwZSI6ImJpb21ldHJpYyIsImFwcHJvdmVkX2F0IjoiMjAyNi0xMS0xNFQyMzo1OTozMC4wMDBaIiwiaWF0IjoxNzk0NzAwNzcwLCJleHAiOjE3OTQ3MDEwNzAsImp0aSI6ImFwcl92Ml83In0.fia1rbwGiu09l9NdH48WcWN19aTLMEa-jYAYcpfIEN1G8Esuvye2tLxxbg0K3J2AhbTIIyf_XOcFELJh7O_D7A"
+          }
+        }
+      },
+      "options": {
+        "sub": "cust_5512",
+        "expectAmount": {
+          "amount": 660000,
+          "currency": "SEK"
+        }
+      }
+    },
+    {
+      "name": "the company requires a claim the approval does not state",
+      "expect": "claim_missing",
+      "operation": {
+        "operation_id": "ord_2Vb7",
+        "revision": 1,
+        "state": "proposed",
+        "summary": "Order 40 boxes of A4 paper. SEK 6,000.00 on invoice, 30 days.",
+        "terms": {
+          "total": {
+            "amount": 600000,
+            "currency": "SEK"
+          },
+          "payment": {
+            "method": "invoice",
+            "days": 30
+          }
+        },
+        "expires_at": "2026-11-15T00:20:00Z",
+        "user_approval_required": false
+      },
+      "confirm_body": {
+        "revision": 1,
+        "approved_by": "standing_permission",
+        "extensions": {
+          "zada.io/signed-approval": {
+            "approval": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLWFwcHJvdmFsK2p3dCIsImtpZCI6ImFwcHJvdmFscy0yMDI2LTExIn0.eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImF1ZCI6Imh0dHBzOi8vYXV0aC5zaG9wLmV4YW1wbGUiLCJvcGVyYXRpb25faWQiOiJvcmRfMlZiNyIsInJldmlzaW9uIjoxLCJ0ZXJtc19oYXNoIjoicGI3Y2ZtZEY2bXJQcHFJSVdqWkl0TWItX0k3M2QxZ1JiQ1FER0g3YXJXNCIsImFwcHJvdmVkX2J5Ijoic3RhbmRpbmdfcGVybWlzc2lvbiIsImlucHV0X3R5cGUiOiJub25lIiwiYXBwcm92ZWRfYXQiOiIyMDI2LTExLTE0VDIzOjU5OjMwLjAwMFoiLCJpYXQiOjE3OTQ3MDA3NzAsImV4cCI6MTc5NDcwMTA3MCwianRpIjoiYXByX3YyXzgifQ.syPsYE46WAXnX9HwTmRW0IJJFN0w5t9SJ4TAXzmcAP2-u-6Aiz1eH23pkMxu1_tqRykEfUoWKI71T1G9InRpNQ"
+          }
+        }
+      },
+      "options": {
+        "require": [
+          "agent"
+        ]
+      }
+    },
+    {
+      "name": "no signed approval in the request",
+      "expect": "extension_required",
+      "operation": {
+        "operation_id": "ord_2Vb7",
+        "revision": 1,
+        "state": "proposed",
+        "summary": "Order 40 boxes of A4 paper. SEK 6,000.00 on invoice, 30 days.",
+        "terms": {
+          "total": {
+            "amount": 600000,
+            "currency": "SEK"
+          },
+          "payment": {
+            "method": "invoice",
+            "days": 30
+          }
+        },
+        "expires_at": "2026-11-15T00:20:00Z",
+        "user_approval_required": false
+      },
+      "confirm_body": {
+        "revision": 1,
+        "approved_by": "user"
+      },
+      "options": {
+        "sub": "cust_5512"
+      }
+    },
+    {
+      "name": "the request confirms another revision",
+      "expect": "revision_mismatch",
+      "operation": {
+        "operation_id": "ord_2Vb7",
+        "revision": 1,
+        "state": "proposed",
+        "summary": "Order 40 boxes of A4 paper. SEK 6,000.00 on invoice, 30 days.",
+        "terms": {
+          "total": {
+            "amount": 600000,
+            "currency": "SEK"
+          },
+          "payment": {
+            "method": "invoice",
+            "days": 30
+          }
+        },
+        "expires_at": "2026-11-15T00:20:00Z",
+        "user_approval_required": false
+      },
+      "confirm_body": {
+        "revision": 2,
+        "approved_by": "user",
+        "extensions": {
+          "zada.io/signed-approval": {
+            "approval": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLWFwcHJvdmFsK2p3dCIsImtpZCI6ImFwcHJvdmFscy0yMDI2LTExIn0.eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImF1ZCI6Imh0dHBzOi8vYXV0aC5zaG9wLmV4YW1wbGUiLCJzdWIiOiJjdXN0XzU1MTIiLCJvcGVyYXRpb25faWQiOiJvcmRfMlZiNyIsInJldmlzaW9uIjoxLCJ0ZXJtc19oYXNoIjoicGI3Y2ZtZEY2bXJQcHFJSVdqWkl0TWItX0k3M2QxZ1JiQ1FER0g3YXJXNCIsImFwcHJvdmVkX2J5IjoidXNlciIsImlkZW50aXR5X3NvdXJjZSI6InphZGFfaWQiLCJhc3N1cmFuY2VfbGV2ZWwiOiJkb2N1bWVudC9zb2Z0d2FyZSIsInNpZ25hdHVyZV90eXBlIjoiZGV2aWNlX2tleSIsImFnZW50IjoiemExOkdDZ25JWGw0NkVEUm0yb2NCQXBjUXk0NGt5T1lFQ2ExWFJIM2l0OVNsT1EiLCJhZ2VudF9hdHRlc3RhdGlvbiI6W3sidHlwZSI6Im9hdXRoX2NsaWVudCIsInZhbHVlIjoiemIxOnZGSDM3T1F4SWNJMTYxdVVaS2hNSlE1bnlOWkJYNkxhOVZhTklQNFJsWTQiLCJzb3VyY2UiOiJvYnNlcnZlZCIsIm5hbWUiOiJBbiBhc3Npc3RhbnQifV0sInByaW5jaXBhbCI6InpwMTpieWNNZXZlcC14czFPdUlhUW44QXF4SndhcWdKbGVvRmt5cXJOTTJzN1F3IiwiYW1vdW50Ijo2MDAwMDAsImN1cnJlbmN5IjoiU0VLIiwiYW1vdW50X3N0YXRlZF9ieSI6ImFnZW50IiwiaW5wdXRfdHlwZSI6ImJpb21ldHJpYyIsImFwcHJvdmVkX2F0IjoiMjAyNi0xMS0xNFQyMzo1OTozMC4wMDBaIiwiaWF0IjoxNzk0NzAwNzcwLCJleHAiOjE3OTQ3MDEwNzAsImp0aSI6ImFwcl92Ml83In0.fia1rbwGiu09l9NdH48WcWN19aTLMEa-jYAYcpfIEN1G8Esuvye2tLxxbg0K3J2AhbTIIyf_XOcFELJh7O_D7A"
+          }
+        }
+      },
+      "options": {
+        "sub": "cust_5512"
+      }
+    },
+    {
+      "name": "a good request: agent, principal and intent in one answer",
+      "expect": "ok",
+      "operation": {
+        "operation_id": "ord_2Vb7",
+        "revision": 1,
+        "state": "proposed",
+        "summary": "Order 40 boxes of A4 paper. SEK 6,000.00 on invoice, 30 days.",
+        "terms": {
+          "total": {
+            "amount": 600000,
+            "currency": "SEK"
+          },
+          "payment": {
+            "method": "invoice",
+            "days": 30
+          }
+        },
+        "expires_at": "2026-11-15T00:20:00Z",
+        "user_approval_required": false
+      },
+      "confirm_body": {
+        "revision": 1,
+        "approved_by": "user",
+        "extensions": {
+          "zada.io/signed-approval": {
+            "approval": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLWFwcHJvdmFsK2p3dCIsImtpZCI6ImFwcHJvdmFscy0yMDI2LTExIn0.eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImF1ZCI6Imh0dHBzOi8vYXV0aC5zaG9wLmV4YW1wbGUiLCJzdWIiOiJjdXN0XzU1MTIiLCJvcGVyYXRpb25faWQiOiJvcmRfMlZiNyIsInJldmlzaW9uIjoxLCJ0ZXJtc19oYXNoIjoicGI3Y2ZtZEY2bXJQcHFJSVdqWkl0TWItX0k3M2QxZ1JiQ1FER0g3YXJXNCIsImFwcHJvdmVkX2J5IjoidXNlciIsImlkZW50aXR5X3NvdXJjZSI6InphZGFfaWQiLCJhc3N1cmFuY2VfbGV2ZWwiOiJkb2N1bWVudC9zb2Z0d2FyZSIsInNpZ25hdHVyZV90eXBlIjoiZGV2aWNlX2tleSIsImFnZW50IjoiemExOkdDZ25JWGw0NkVEUm0yb2NCQXBjUXk0NGt5T1lFQ2ExWFJIM2l0OVNsT1EiLCJhZ2VudF9hdHRlc3RhdGlvbiI6W3sidHlwZSI6Im9hdXRoX2NsaWVudCIsInZhbHVlIjoiemIxOnZGSDM3T1F4SWNJMTYxdVVaS2hNSlE1bnlOWkJYNkxhOVZhTklQNFJsWTQiLCJzb3VyY2UiOiJvYnNlcnZlZCIsIm5hbWUiOiJBbiBhc3Npc3RhbnQifV0sInByaW5jaXBhbCI6InpwMTpieWNNZXZlcC14czFPdUlhUW44QXF4SndhcWdKbGVvRmt5cXJOTTJzN1F3IiwiYW1vdW50Ijo2MDAwMDAsImN1cnJlbmN5IjoiU0VLIiwiYW1vdW50X3N0YXRlZF9ieSI6ImFnZW50IiwiaW5wdXRfdHlwZSI6ImJpb21ldHJpYyIsImFwcHJvdmVkX2F0IjoiMjAyNi0xMS0xNFQyMzo1OTozMC4wMDBaIiwiaWF0IjoxNzk0NzAwNzcwLCJleHAiOjE3OTQ3MDEwNzAsImp0aSI6ImFwcl92Ml83In0.fia1rbwGiu09l9NdH48WcWN19aTLMEa-jYAYcpfIEN1G8Esuvye2tLxxbg0K3J2AhbTIIyf_XOcFELJh7O_D7A"
+          }
+        }
+      },
+      "options": {
+        "sub": "cust_5512",
+        "require": [
+          "agent",
+          "principal",
+          "amount",
+          "identity"
+        ],
+        "expectAmount": {
+          "amount": 600000,
+          "currency": "SEK"
+        }
+      },
+      "result": {
+        "agent": "za1:GCgnIXl46EDRm2ocBApcQy44kyOYECa1XRH3it9SlOQ",
+        "agent_attestation": [
+          {
+            "type": "oauth_client",
+            "value": "zb1:vFH37OQxIcI161uUZKhMJQ5nyNZBX6La9VaNIP4RlY4",
+            "source": "observed",
+            "name": "An assistant"
+          }
+        ],
+        "principal": {
+          "id": "zp1:bycMevep-xs1OuIaQn8AqxJwaqgJleoFkyqrNM2s7Qw",
+          "sub": "cust_5512",
+          "approved_by": "user",
+          "approver": "user",
+          "identity_source": "zada_id",
+          "assurance_level": "document/software",
+          "input_type": "biometric"
+        },
+        "intent": {
+          "operation_id": "ord_2Vb7",
+          "revision": 1,
+          "terms_hash": "pb7cfmdF6mrPpqIIWjZItMb-_I73d1gRbCQDGH7arW4",
+          "summary_hash": "34y3besw872SrrjL72zyHu5Wf9M0w4xtQPCKZEO1vfQ",
+          "amount": 600000,
+          "currency": "SEK",
+          "amount_stated_by": "agent"
+        }
+      }
+    },
+    {
+      "name": "the same request a second time",
+      "expect": "replayed",
+      "note": "every refusal above left the approval unused; the ok above used it",
+      "operation": {
+        "operation_id": "ord_2Vb7",
+        "revision": 1,
+        "state": "proposed",
+        "summary": "Order 40 boxes of A4 paper. SEK 6,000.00 on invoice, 30 days.",
+        "terms": {
+          "total": {
+            "amount": 600000,
+            "currency": "SEK"
+          },
+          "payment": {
+            "method": "invoice",
+            "days": 30
+          }
+        },
+        "expires_at": "2026-11-15T00:20:00Z",
+        "user_approval_required": false
+      },
+      "confirm_body": {
+        "revision": 1,
+        "approved_by": "user",
+        "extensions": {
+          "zada.io/signed-approval": {
+            "approval": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLWFwcHJvdmFsK2p3dCIsImtpZCI6ImFwcHJvdmFscy0yMDI2LTExIn0.eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImF1ZCI6Imh0dHBzOi8vYXV0aC5zaG9wLmV4YW1wbGUiLCJzdWIiOiJjdXN0XzU1MTIiLCJvcGVyYXRpb25faWQiOiJvcmRfMlZiNyIsInJldmlzaW9uIjoxLCJ0ZXJtc19oYXNoIjoicGI3Y2ZtZEY2bXJQcHFJSVdqWkl0TWItX0k3M2QxZ1JiQ1FER0g3YXJXNCIsImFwcHJvdmVkX2J5IjoidXNlciIsImlkZW50aXR5X3NvdXJjZSI6InphZGFfaWQiLCJhc3N1cmFuY2VfbGV2ZWwiOiJkb2N1bWVudC9zb2Z0d2FyZSIsInNpZ25hdHVyZV90eXBlIjoiZGV2aWNlX2tleSIsImFnZW50IjoiemExOkdDZ25JWGw0NkVEUm0yb2NCQXBjUXk0NGt5T1lFQ2ExWFJIM2l0OVNsT1EiLCJhZ2VudF9hdHRlc3RhdGlvbiI6W3sidHlwZSI6Im9hdXRoX2NsaWVudCIsInZhbHVlIjoiemIxOnZGSDM3T1F4SWNJMTYxdVVaS2hNSlE1bnlOWkJYNkxhOVZhTklQNFJsWTQiLCJzb3VyY2UiOiJvYnNlcnZlZCIsIm5hbWUiOiJBbiBhc3Npc3RhbnQifV0sInByaW5jaXBhbCI6InpwMTpieWNNZXZlcC14czFPdUlhUW44QXF4SndhcWdKbGVvRmt5cXJOTTJzN1F3IiwiYW1vdW50Ijo2MDAwMDAsImN1cnJlbmN5IjoiU0VLIiwiYW1vdW50X3N0YXRlZF9ieSI6ImFnZW50IiwiaW5wdXRfdHlwZSI6ImJpb21ldHJpYyIsImFwcHJvdmVkX2F0IjoiMjAyNi0xMS0xNFQyMzo1OTozMC4wMDBaIiwiaWF0IjoxNzk0NzAwNzcwLCJleHAiOjE3OTQ3MDEwNzAsImp0aSI6ImFwcl92Ml83In0.fia1rbwGiu09l9NdH48WcWN19aTLMEa-jYAYcpfIEN1G8Esuvye2tLxxbg0K3J2AhbTIIyf_XOcFELJh7O_D7A"
+          }
+        }
+      },
+      "options": {
+        "sub": "cust_5512"
+      }
+    },
+    {
+      "name": "PAP 0.4 operation_approval: approver user, but a standing permission signed",
+      "expect": "approved_by_mismatch",
+      "operation": {
+        "operation_id": "ord_2Vb7",
+        "revision": 1,
+        "state": "proposed",
+        "summary": "Order 40 boxes of A4 paper. SEK 6,000.00 on invoice, 30 days.",
+        "terms": {
+          "total": {
+            "amount": 600000,
+            "currency": "SEK"
+          },
+          "payment": {
+            "method": "invoice",
+            "days": 30
+          }
+        },
+        "expires_at": "2026-11-15T00:20:00Z",
+        "user_approval_required": false
+      },
+      "confirm_body": {
+        "operation_id": "ord_2Vb7",
+        "revision": 1,
+        "approver": "user",
+        "zada.io/signed-approval": {
+          "approval": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLWFwcHJvdmFsK2p3dCIsImtpZCI6ImFwcHJvdmFscy0yMDI2LTExIn0.eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImF1ZCI6Imh0dHBzOi8vYXV0aC5zaG9wLmV4YW1wbGUiLCJvcGVyYXRpb25faWQiOiJvcmRfMlZiNyIsInJldmlzaW9uIjoxLCJ0ZXJtc19oYXNoIjoicGI3Y2ZtZEY2bXJQcHFJSVdqWkl0TWItX0k3M2QxZ1JiQ1FER0g3YXJXNCIsImFwcHJvdmVkX2J5Ijoic3RhbmRpbmdfcGVybWlzc2lvbiIsImlucHV0X3R5cGUiOiJub25lIiwiYXBwcm92ZWRfYXQiOiIyMDI2LTExLTE0VDIzOjU5OjMwLjAwMFoiLCJpYXQiOjE3OTQ3MDA3NzAsImV4cCI6MTc5NDcwMTA3MCwianRpIjoiYXByX3YyXzkifQ.yHUD3srkSLpE4xX3EpFkWg9N07ndpY9CImYm4y8rH6Zm-_Xq8UrCL1SDledwURUF-w4WSc1TNqY-kUR97Fkixw"
+        }
+      },
+      "options": {}
+    },
+    {
+      "name": "PAP 0.4 operation_approval: approver agent under a standing permission",
+      "expect": "ok",
+      "operation": {
+        "operation_id": "ord_2Vb7",
+        "revision": 1,
+        "state": "proposed",
+        "summary": "Order 40 boxes of A4 paper. SEK 6,000.00 on invoice, 30 days.",
+        "terms": {
+          "total": {
+            "amount": 600000,
+            "currency": "SEK"
+          },
+          "payment": {
+            "method": "invoice",
+            "days": 30
+          }
+        },
+        "expires_at": "2026-11-15T00:20:00Z",
+        "user_approval_required": false
+      },
+      "confirm_body": {
+        "operation_id": "ord_2Vb7",
+        "revision": 1,
+        "approver": "agent",
+        "zada.io/signed-approval": {
+          "approval": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLWFwcHJvdmFsK2p3dCIsImtpZCI6ImFwcHJvdmFscy0yMDI2LTExIn0.eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImF1ZCI6Imh0dHBzOi8vYXV0aC5zaG9wLmV4YW1wbGUiLCJvcGVyYXRpb25faWQiOiJvcmRfMlZiNyIsInJldmlzaW9uIjoxLCJ0ZXJtc19oYXNoIjoicGI3Y2ZtZEY2bXJQcHFJSVdqWkl0TWItX0k3M2QxZ1JiQ1FER0g3YXJXNCIsImFwcHJvdmVkX2J5Ijoic3RhbmRpbmdfcGVybWlzc2lvbiIsImlucHV0X3R5cGUiOiJub25lIiwiYXBwcm92ZWRfYXQiOiIyMDI2LTExLTE0VDIzOjU5OjMwLjAwMFoiLCJpYXQiOjE3OTQ3MDA3NzAsImV4cCI6MTc5NDcwMTA3MCwianRpIjoiYXByX3YyXzEwIn0.YD872pIb4iGyB798EXoTMwNIrQsXWFnBxPinfgvqHq0e2hYWkpneu_qWos-BN7vlnjY6z1w33XtAvAGONTgOtA"
+        }
+      },
+      "options": {},
+      "result": {
+        "agent": null,
+        "principal": {
+          "id": null,
+          "approved_by": "standing_permission",
+          "approver": null
+        },
+        "intent": {
+          "amount": null
+        }
+      }
+    }
+  ],
+  "receipts": [
+    {
+      "name": "the company states its amount, wording and the agent",
+      "expect": "ok",
+      "operation": {
+        "operation_id": "ord_2Vb7",
+        "revision": 1,
+        "state": "succeeded",
+        "result": {
+          "summary": "Order placed. Invoice 2026-1190 follows."
+        }
+      },
+      "terms_hash": "pb7cfmdF6mrPpqIIWjZItMb-_I73d1gRbCQDGH7arW4",
+      "approval": {
+        "iss": "https://approvals.example.net",
+        "jti": "apr_v2_1",
+        "agent": "za1:GCgnIXl46EDRm2ocBApcQy44kyOYECa1XRH3it9SlOQ"
+      },
+      "agent": "za1:GCgnIXl46EDRm2ocBApcQy44kyOYECa1XRH3it9SlOQ",
+      "result_hash": "Ijf7kKK5qSCv2gMZIUrRCNy2aK6oq-L78hZa_XGilnI",
+      "receipt": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLXJlY2VpcHQrand0Iiwia2lkIjoic2hvcC1yZWNlaXB0cy0xIn0.eyJpc3MiOiJodHRwczovL2F1dGguc2hvcC5leGFtcGxlIiwiaWF0IjoxNzk0NzAwODAwLCJvcGVyYXRpb25faWQiOiJvcmRfMlZiNyIsInJldmlzaW9uIjoxLCJ0ZXJtc19oYXNoIjoicGI3Y2ZtZEY2bXJQcHFJSVdqWkl0TWItX0k3M2QxZ1JiQ1FER0g3YXJXNCIsInN1bW1hcnlfaGFzaCI6IjM0eTNiZXN3ODcyU3Jyakw3Mnp5SHU1V2Y5TTB3NHh0UVBDS1pFTzF2ZlEiLCJhbW91bnQiOjYwMDAwMCwiY3VycmVuY3kiOiJTRUsiLCJhZ2VudCI6InphMTpHQ2duSVhsNDZFRFJtMm9jQkFwY1F5NDRreU9ZRUNhMVhSSDNpdDlTbE9RIiwic3RhdGUiOiJzdWNjZWVkZWQiLCJyZXN1bHRfaGFzaCI6IklqZjdrS0s1cVNDdjJnTVpJVXJSQ055MmFLNm9xLUw3OGhaYV9YR2lsbkkiLCJjb25maXJtYXRpb24iOnsicmV2aXNpb24iOjEsImFwcHJvdmVkX2J5IjoidXNlciIsImNvbmZpcm1lZF9hdCI6IjIwMjYtMTEtMTVUMDA6MDA6MDBaIn0sImFwcHJvdmFsIjp7ImlzcyI6Imh0dHBzOi8vYXBwcm92YWxzLmV4YW1wbGUubmV0IiwianRpIjoiYXByX3YyXzEifX0.7uMi_-513gxNUt7CJLN1KVP_y_WB7LpI9R91t_IhkRftMpEPebupMWQrjvQE1aVsSduaUyO5edSfANmZcMbmUQ",
+      "claims": {
+        "amount": 600000,
+        "currency": "SEK",
+        "summary_hash": "34y3besw872SrrjL72zyHu5Wf9M0w4xtQPCKZEO1vfQ",
+        "agent": "za1:GCgnIXl46EDRm2ocBApcQy44kyOYECa1XRH3it9SlOQ"
+      }
+    },
+    {
+      "name": "the receipt names another agent than the approval",
+      "expect": "agent_mismatch",
+      "operation": {
+        "operation_id": "ord_2Vb7",
+        "revision": 1,
+        "state": "succeeded",
+        "result": {
+          "summary": "Order placed. Invoice 2026-1190 follows."
+        }
+      },
+      "terms_hash": "pb7cfmdF6mrPpqIIWjZItMb-_I73d1gRbCQDGH7arW4",
+      "approval": {
+        "iss": "https://approvals.example.net",
+        "jti": "apr_v2_1",
+        "agent": "za1:GCgnIXl46EDRm2ocBApcQy44kyOYECa1XRH3it9SlOQ"
+      },
+      "agent": "za1:tJSbzRJlcUxOLgVjDwig5CqQitb8x37KhurjTwO99Ao",
+      "receipt": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLXJlY2VpcHQrand0Iiwia2lkIjoic2hvcC1yZWNlaXB0cy0xIn0.eyJpc3MiOiJodHRwczovL2F1dGguc2hvcC5leGFtcGxlIiwiaWF0IjoxNzk0NzAwODAwLCJvcGVyYXRpb25faWQiOiJvcmRfMlZiNyIsInJldmlzaW9uIjoxLCJ0ZXJtc19oYXNoIjoicGI3Y2ZtZEY2bXJQcHFJSVdqWkl0TWItX0k3M2QxZ1JiQ1FER0g3YXJXNCIsInN1bW1hcnlfaGFzaCI6IjM0eTNiZXN3ODcyU3Jyakw3Mnp5SHU1V2Y5TTB3NHh0UVBDS1pFTzF2ZlEiLCJhbW91bnQiOjYwMDAwMCwiY3VycmVuY3kiOiJTRUsiLCJhZ2VudCI6InphMTpHQ2duSVhsNDZFRFJtMm9jQkFwY1F5NDRreU9ZRUNhMVhSSDNpdDlTbE9RIiwic3RhdGUiOiJzdWNjZWVkZWQiLCJyZXN1bHRfaGFzaCI6IklqZjdrS0s1cVNDdjJnTVpJVXJSQ055MmFLNm9xLUw3OGhaYV9YR2lsbkkiLCJjb25maXJtYXRpb24iOnsicmV2aXNpb24iOjEsImFwcHJvdmVkX2J5IjoidXNlciIsImNvbmZpcm1lZF9hdCI6IjIwMjYtMTEtMTVUMDA6MDA6MDBaIn0sImFwcHJvdmFsIjp7ImlzcyI6Imh0dHBzOi8vYXBwcm92YWxzLmV4YW1wbGUubmV0IiwianRpIjoiYXByX3YyXzEifX0.7uMi_-513gxNUt7CJLN1KVP_y_WB7LpI9R91t_IhkRftMpEPebupMWQrjvQE1aVsSduaUyO5edSfANmZcMbmUQ"
+    },
+    {
+      "name": "an amount without a currency",
+      "expect": "malformed",
+      "operation": {
+        "operation_id": "ord_2Vb7",
+        "revision": 1,
+        "state": "succeeded",
+        "result": {
+          "summary": "Order placed. Invoice 2026-1190 follows."
+        }
+      },
+      "terms_hash": "pb7cfmdF6mrPpqIIWjZItMb-_I73d1gRbCQDGH7arW4",
+      "approval": {
+        "iss": "https://approvals.example.net",
+        "jti": "apr_v2_1",
+        "agent": "za1:GCgnIXl46EDRm2ocBApcQy44kyOYECa1XRH3it9SlOQ"
+      },
+      "agent": "za1:GCgnIXl46EDRm2ocBApcQy44kyOYECa1XRH3it9SlOQ",
+      "receipt": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLXJlY2VpcHQrand0Iiwia2lkIjoic2hvcC1yZWNlaXB0cy0xIn0.eyJpc3MiOiJodHRwczovL2F1dGguc2hvcC5leGFtcGxlIiwiaWF0IjoxNzk0NzAwODAwLCJvcGVyYXRpb25faWQiOiJvcmRfMlZiNyIsInJldmlzaW9uIjoxLCJ0ZXJtc19oYXNoIjoicGI3Y2ZtZEY2bXJQcHFJSVdqWkl0TWItX0k3M2QxZ1JiQ1FER0g3YXJXNCIsImFtb3VudCI6NjAwMDAwLCJzdGF0ZSI6InN1Y2NlZWRlZCIsInJlc3VsdF9oYXNoIjoiSWpmN2tLSzVxU0N2MmdNWklVclJDTnkyYUs2b3EtTDc4aFphX1hHaWxuSSIsImNvbmZpcm1hdGlvbiI6eyJyZXZpc2lvbiI6MSwiYXBwcm92ZWRfYnkiOiJ1c2VyIiwiY29uZmlybWVkX2F0IjoiMjAyNi0xMS0xNVQwMDowMDowMFoifSwiYXBwcm92YWwiOnsiaXNzIjoiaHR0cHM6Ly9hcHByb3ZhbHMuZXhhbXBsZS5uZXQiLCJqdGkiOiJhcHJfdjJfMSJ9fQ.uDjff8kb3vJV08JaTDPMnrcpnH4R5LNWu1Iz-P7LaYLv2jqLMLpxdtCnmv-b9KhYNUJVzOI5Q4_3ybOxmEN5aQ"
+    },
+    {
+      "name": "signed by a key the company does not publish",
+      "expect": "bad_signature",
+      "operation": {
+        "operation_id": "ord_2Vb7",
+        "revision": 1,
+        "state": "succeeded",
+        "result": {
+          "summary": "Order placed. Invoice 2026-1190 follows."
+        }
+      },
+      "terms_hash": "pb7cfmdF6mrPpqIIWjZItMb-_I73d1gRbCQDGH7arW4",
+      "approval": {
+        "iss": "https://approvals.example.net",
+        "jti": "apr_v2_1",
+        "agent": "za1:GCgnIXl46EDRm2ocBApcQy44kyOYECa1XRH3it9SlOQ"
+      },
+      "agent": "za1:GCgnIXl46EDRm2ocBApcQy44kyOYECa1XRH3it9SlOQ",
+      "receipt": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLXJlY2VpcHQrand0Iiwia2lkIjoic2hvcC1yZWNlaXB0cy0xIn0.eyJpc3MiOiJodHRwczovL2F1dGguc2hvcC5leGFtcGxlIiwiaWF0IjoxNzk0NzAwODAwLCJvcGVyYXRpb25faWQiOiJvcmRfMlZiNyIsInJldmlzaW9uIjoxLCJ0ZXJtc19oYXNoIjoicGI3Y2ZtZEY2bXJQcHFJSVdqWkl0TWItX0k3M2QxZ1JiQ1FER0g3YXJXNCIsInN1bW1hcnlfaGFzaCI6IjM0eTNiZXN3ODcyU3Jyakw3Mnp5SHU1V2Y5TTB3NHh0UVBDS1pFTzF2ZlEiLCJhbW91bnQiOjYwMDAwMCwiY3VycmVuY3kiOiJTRUsiLCJhZ2VudCI6InphMTpHQ2duSVhsNDZFRFJtMm9jQkFwY1F5NDRreU9ZRUNhMVhSSDNpdDlTbE9RIiwic3RhdGUiOiJzdWNjZWVkZWQiLCJyZXN1bHRfaGFzaCI6IklqZjdrS0s1cVNDdjJnTVpJVXJSQ055MmFLNm9xLUw3OGhaYV9YR2lsbkkiLCJjb25maXJtYXRpb24iOnsicmV2aXNpb24iOjEsImFwcHJvdmVkX2J5IjoidXNlciIsImNvbmZpcm1lZF9hdCI6IjIwMjYtMTEtMTVUMDA6MDA6MDBaIn0sImFwcHJvdmFsIjp7ImlzcyI6Imh0dHBzOi8vYXBwcm92YWxzLmV4YW1wbGUubmV0IiwianRpIjoiYXByX3YyXzEifX0.2X5nzscluGmMqUJHiFR34sJn__tqNq0ezgI8CjFokDocYQDqCZpfRaTs20mZT9x-phdiitZQEditd9zafUqAyA"
+    }
+  ]
+}

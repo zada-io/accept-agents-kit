@@ -1,0 +1,15 @@
+{
+  "name": "zada-signed-approval-kit",
+  "version": "1.3.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "repository": "github:zada-io/accept-agents-kit",
+  "type": "module",
+  "description": "Check ZADA signed approvals for Personal Agent Protocol operations",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node selftest.js"
+  }
+}

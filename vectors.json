@@ -1,0 +1,1255 @@
+{
+  "about": "Test vectors for the signed-approval extension to the Personal Agent Protocol. Check every approval at `now`, as the company `company.audience` that accepts `company.accepted_services`, against `operation` as the company's OWN stored copy and `confirm` as what the confirm request and the session said. `expect` is ok or the reason code. The approvals are to be checked in order: one vector repeats an earlier approval.",
+  "extension": "zada.io/signed-approval",
+  "version": "1",
+  "now": 1794700800,
+  "now_iso": "2026-11-15T00:00:00Z",
+  "service": {
+    "issuer": "https://approvals.example.net",
+    "jwks": {
+      "keys": [
+        {
+          "kty": "EC",
+          "crv": "P-256",
+          "x": "p6VsEcVDG5URK7MnipdHNvWCr_DK_UivZT6J704r7j8",
+          "y": "USBfKDbR4rkRqR7N57qxgHXvtrVjS_XGj3pHA0CgXmE",
+          "kid": "approvals-2026-11",
+          "use": "sig",
+          "alg": "ES256"
+        }
+      ]
+    }
+  },
+  "company": {
+    "audience": "https://auth.shop.example",
+    "accepted_services": [
+      "https://approvals.example.net"
+    ],
+    "jwks": {
+      "keys": [
+        {
+          "kty": "EC",
+          "crv": "P-256",
+          "x": "c3L21YilkRL9CN3f_wwcmXlWT3Z1Wb1MXgmLPl5MWh4",
+          "y": "FX8llY5Y5_LT8Lu0I46jiC8Fui9uO4BO0_9YzCSbEC4",
+          "kid": "shop-receipts-1",
+          "use": "sig",
+          "alg": "ES256"
+        }
+      ]
+    }
+  },
+  "fingerprints": [
+    {
+      "name": "the order",
+      "operation": {
+        "operation_id": "ord_8Kq2",
+        "revision": 1,
+        "state": "proposed",
+        "summary": "Order 40 boxes of A4 paper for delivery to Storgatan 1, Stockholm. SEK 6,000.00 on invoice, 30 days.",
+        "terms": {
+          "lines": [
+            {
+              "sku": "A4-80G-500",
+              "quantity": 40,
+              "unit_price": {
+                "amount": 15000,
+                "currency": "SEK"
+              }
+            }
+          ],
+          "total": {
+            "amount": 600000,
+            "currency": "SEK"
+          },
+          "payment": {
+            "method": "invoice",
+            "days": 30
+          },
+          "deliver_to": {
+            "line1": "Storgatan 1",
+            "city": "Stockholm",
+            "country": "SE"
+          }
+        },
+        "expires_at": "2026-11-15T00:20:00Z",
+        "user_approval_required": false
+      },
+      "canonical": "{\"operation_id\":\"ord_8Kq2\",\"revision\":1,\"summary\":\"Order 40 boxes of A4 paper for delivery to Storgatan 1, Stockholm. SEK 6,000.00 on invoice, 30 days.\",\"terms\":{\"deliver_to\":{\"city\":\"Stockholm\",\"country\":\"SE\",\"line1\":\"Storgatan 1\"},\"lines\":[{\"quantity\":40,\"sku\":\"A4-80G-500\",\"unit_price\":{\"amount\":15000,\"currency\":\"SEK\"}}],\"payment\":{\"days\":30,\"method\":\"invoice\"},\"total\":{\"amount\":600000,\"currency\":\"SEK\"}}}",
+      "terms_hash": "eMmw-6IEMh3QjW1SjYFVmJtzPtYvMo4Op-icCKDer84"
+    },
+    {
+      "name": "the same order, members in another order",
+      "operation": {
+        "terms": {
+          "deliver_to": {
+            "line1": "Storgatan 1",
+            "city": "Stockholm",
+            "country": "SE"
+          },
+          "payment": {
+            "days": 30,
+            "method": "invoice"
+          },
+          "total": {
+            "amount": 600000,
+            "currency": "SEK"
+          },
+          "lines": [
+            {
+              "sku": "A4-80G-500",
+              "quantity": 40,
+              "unit_price": {
+                "amount": 15000,
+                "currency": "SEK"
+              }
+            }
+          ]
+        },
+        "summary": "Order 40 boxes of A4 paper for delivery to Storgatan 1, Stockholm. SEK 6,000.00 on invoice, 30 days.",
+        "revision": 1,
+        "operation_id": "ord_8Kq2"
+      },
+      "canonical": "{\"operation_id\":\"ord_8Kq2\",\"revision\":1,\"summary\":\"Order 40 boxes of A4 paper for delivery to Storgatan 1, Stockholm. SEK 6,000.00 on invoice, 30 days.\",\"terms\":{\"deliver_to\":{\"city\":\"Stockholm\",\"country\":\"SE\",\"line1\":\"Storgatan 1\"},\"lines\":[{\"quantity\":40,\"sku\":\"A4-80G-500\",\"unit_price\":{\"amount\":15000,\"currency\":\"SEK\"}}],\"payment\":{\"days\":30,\"method\":\"invoice\"},\"total\":{\"amount\":600000,\"currency\":\"SEK\"}}}",
+      "terms_hash": "eMmw-6IEMh3QjW1SjYFVmJtzPtYvMo4Op-icCKDer84"
+    },
+    {
+      "name": "a second revision",
+      "operation": {
+        "operation_id": "ord_8Kq2",
+        "revision": 2,
+        "state": "proposed",
+        "summary": "Order 40 boxes of A4 paper for delivery to Storgatan 1, Stockholm. SEK 6,000.00 on invoice, 30 days.",
+        "terms": {
+          "lines": [
+            {
+              "sku": "A4-80G-500",
+              "quantity": 40,
+              "unit_price": {
+                "amount": 15000,
+                "currency": "SEK"
+              }
+            }
+          ],
+          "total": {
+            "amount": 600000,
+            "currency": "SEK"
+          },
+          "payment": {
+            "method": "invoice",
+            "days": 30
+          },
+          "deliver_to": {
+            "line1": "Storgatan 1",
+            "city": "Stockholm",
+            "country": "SE"
+          }
+        },
+        "expires_at": "2026-11-15T00:20:00Z",
+        "user_approval_required": false
+      },
+      "canonical": "{\"operation_id\":\"ord_8Kq2\",\"revision\":2,\"summary\":\"Order 40 boxes of A4 paper for delivery to Storgatan 1, Stockholm. SEK 6,000.00 on invoice, 30 days.\",\"terms\":{\"deliver_to\":{\"city\":\"Stockholm\",\"country\":\"SE\",\"line1\":\"Storgatan 1\"},\"lines\":[{\"quantity\":40,\"sku\":\"A4-80G-500\",\"unit_price\":{\"amount\":15000,\"currency\":\"SEK\"}}],\"payment\":{\"days\":30,\"method\":\"invoice\"},\"total\":{\"amount\":600000,\"currency\":\"SEK\"}}}",
+      "terms_hash": "0KQ1bBcteTOrCFEfQRRJP0q1YH416qUTE35uuWxf_HI"
+    },
+    {
+      "name": "no terms",
+      "operation": {
+        "operation_id": "ord_8Kq2",
+        "revision": 1,
+        "state": "proposed",
+        "summary": "Order 40 boxes of A4 paper for delivery to Storgatan 1, Stockholm. SEK 6,000.00 on invoice, 30 days.",
+        "expires_at": "2026-11-15T00:20:00Z",
+        "user_approval_required": false
+      },
+      "canonical": "{\"operation_id\":\"ord_8Kq2\",\"revision\":1,\"summary\":\"Order 40 boxes of A4 paper for delivery to Storgatan 1, Stockholm. SEK 6,000.00 on invoice, 30 days.\",\"terms\":null}",
+      "terms_hash": "CIZExpZUmHfzKn_gI7rJYRi4Z2xfqVTGGH13hQeuKEk"
+    },
+    {
+      "name": "non-ASCII text",
+      "operation": {
+        "operation_id": "ord_8Kq2",
+        "revision": 1,
+        "state": "proposed",
+        "summary": "Beställ 40 kartonger A4-papper — leverans till Storgatan 1.",
+        "terms": {
+          "lines": [
+            {
+              "sku": "A4-80G-500",
+              "quantity": 40,
+              "unit_price": {
+                "amount": 15000,
+                "currency": "SEK"
+              }
+            }
+          ],
+          "total": {
+            "amount": 600000,
+            "currency": "SEK"
+          },
+          "payment": {
+            "method": "invoice",
+            "days": 30
+          },
+          "deliver_to": {
+            "line1": "Storgatan 1",
+            "city": "Stockholm",
+            "country": "SE"
+          }
+        },
+        "expires_at": "2026-11-15T00:20:00Z",
+        "user_approval_required": false
+      },
+      "canonical": "{\"operation_id\":\"ord_8Kq2\",\"revision\":1,\"summary\":\"Beställ 40 kartonger A4-papper — leverans till Storgatan 1.\",\"terms\":{\"deliver_to\":{\"city\":\"Stockholm\",\"country\":\"SE\",\"line1\":\"Storgatan 1\"},\"lines\":[{\"quantity\":40,\"sku\":\"A4-80G-500\",\"unit_price\":{\"amount\":15000,\"currency\":\"SEK\"}}],\"payment\":{\"days\":30,\"method\":\"invoice\"},\"total\":{\"amount\":600000,\"currency\":\"SEK\"}}}",
+      "terms_hash": "KHhldihlRX5G_sa9BU5z3eJDxYGkrj_z3gUmac8TKqA"
+    }
+  ],
+  "approvals": [
+    {
+      "name": "standing permission, inside the rule",
+      "expect": "ok",
+      "operation": {
+        "operation_id": "ord_8Kq2",
+        "revision": 1,
+        "state": "proposed",
+        "summary": "Order 40 boxes of A4 paper for delivery to Storgatan 1, Stockholm. SEK 6,000.00 on invoice, 30 days.",
+        "terms": {
+          "lines": [
+            {
+              "sku": "A4-80G-500",
+              "quantity": 40,
+              "unit_price": {
+                "amount": 15000,
+                "currency": "SEK"
+              }
+            }
+          ],
+          "total": {
+            "amount": 600000,
+            "currency": "SEK"
+          },
+          "payment": {
+            "method": "invoice",
+            "days": 30
+          },
+          "deliver_to": {
+            "line1": "Storgatan 1",
+            "city": "Stockholm",
+            "country": "SE"
+          }
+        },
+        "expires_at": "2026-11-15T00:20:00Z",
+        "user_approval_required": false
+      },
+      "confirm": {
+        "approved_by": "standing_permission"
+      },
+      "approval": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLWFwcHJvdmFsK2p3dCIsImtpZCI6ImFwcHJvdmFscy0yMDI2LTExIn0.eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImF1ZCI6Imh0dHBzOi8vYXV0aC5zaG9wLmV4YW1wbGUiLCJvcGVyYXRpb25faWQiOiJvcmRfOEtxMiIsInJldmlzaW9uIjoxLCJ0ZXJtc19oYXNoIjoiZU1tdy02SUVNaDNRalcxU2pZRlZtSnR6UHRZdk1vNE9wLWljQ0tEZXI4NCIsImFwcHJvdmVkX2J5Ijoic3RhbmRpbmdfcGVybWlzc2lvbiIsImlucHV0X3R5cGUiOiJub25lIiwiYXBwcm92ZWRfYXQiOiIyMDI2LTExLTE0VDIzOjU5OjMwLjAwMFoiLCJpYXQiOjE3OTQ3MDA3NzAsImV4cCI6MTc5NDcwMTA3MCwianRpIjoiYXByXzEwMDAwMDAwIn0.zQWzxjjEpFigoF6A7EZ66PrMChPMtB_XFl7MoLxCTx1Rc666JWHkTF60ePDeB11b9XRY0nQ3YOioFjT7qWOaNA"
+    },
+    {
+      "name": "a person answered",
+      "expect": "ok",
+      "operation": {
+        "operation_id": "ord_9Lm4",
+        "revision": 1,
+        "state": "proposed",
+        "summary": "Order 40 boxes of A4 paper for delivery to Storgatan 1, Stockholm. SEK 6,000.00 on invoice, 30 days.",
+        "terms": {
+          "lines": [
+            {
+              "sku": "A4-80G-500",
+              "quantity": 40,
+              "unit_price": {
+                "amount": 15000,
+                "currency": "SEK"
+              }
+            }
+          ],
+          "total": {
+            "amount": 600000,
+            "currency": "SEK"
+          },
+          "payment": {
+            "method": "invoice",
+            "days": 30
+          },
+          "deliver_to": {
+            "line1": "Storgatan 1",
+            "city": "Stockholm",
+            "country": "SE"
+          }
+        },
+        "expires_at": "2026-11-15T00:20:00Z",
+        "user_approval_required": true
+      },
+      "confirm": {
+        "approved_by": "user",
+        "sub": "usr_Q7c1vK",
+        "jkt": "thumb-A"
+      },
+      "approval": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLWFwcHJvdmFsK2p3dCIsImtpZCI6ImFwcHJvdmFscy0yMDI2LTExIn0.eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImF1ZCI6Imh0dHBzOi8vYXV0aC5zaG9wLmV4YW1wbGUiLCJzdWIiOiJ1c3JfUTdjMXZLIiwib3BlcmF0aW9uX2lkIjoib3JkXzlMbTQiLCJyZXZpc2lvbiI6MSwidGVybXNfaGFzaCI6ImxpalZpTlhOUEtjS0QzN0JvMFQ3Vi04bXNWYlFlRnJ6dWs5VmkwaTNEUTgiLCJhcHByb3ZlZF9ieSI6InVzZXIiLCJjbmYiOnsiamt0IjoidGh1bWItQSJ9LCJpbnB1dF90eXBlIjoiYmlvbWV0cmljIiwiYXBwcm92ZWRfYXQiOiIyMDI2LTExLTE0VDIzOjU5OjMwLjAwMFoiLCJpYXQiOjE3OTQ3MDA3NzAsImV4cCI6MTc5NDcwMTA3MCwianRpIjoiYXByXzIwMDAwMDAwIn0.aX-Sld_zhQUYygOpN7nAqSjdsSOANWxiHPssv2vJUxvxsxMFAZNhVT1J5Yndq4ayfiZTi5q1na4-bIK3ZqexZQ"
+    },
+    {
+      "name": "the organisation's approver answered, and the organisation is named",
+      "expect": "ok",
+      "operation": {
+        "operation_id": "ord_9Lm4",
+        "revision": 1,
+        "state": "proposed",
+        "summary": "Order 40 boxes of A4 paper for delivery to Storgatan 1, Stockholm. SEK 6,000.00 on invoice, 30 days.",
+        "terms": {
+          "lines": [
+            {
+              "sku": "A4-80G-500",
+              "quantity": 40,
+              "unit_price": {
+                "amount": 15000,
+                "currency": "SEK"
+              }
+            }
+          ],
+          "total": {
+            "amount": 600000,
+            "currency": "SEK"
+          },
+          "payment": {
+            "method": "invoice",
+            "days": 30
+          },
+          "deliver_to": {
+            "line1": "Storgatan 1",
+            "city": "Stockholm",
+            "country": "SE"
+          }
+        },
+        "expires_at": "2026-11-15T00:20:00Z",
+        "user_approval_required": true
+      },
+      "confirm": {
+        "approved_by": "user"
+      },
+      "approval": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLWFwcHJvdmFsK2p3dCIsImtpZCI6ImFwcHJvdmFscy0yMDI2LTExIn0.eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImF1ZCI6Imh0dHBzOi8vYXV0aC5zaG9wLmV4YW1wbGUiLCJvcGVyYXRpb25faWQiOiJvcmRfOUxtNCIsInJldmlzaW9uIjoxLCJ0ZXJtc19oYXNoIjoibGlqVmlOWE5QS2NLRDM3Qm8wVDdWLThtc1ZiUWVGcnp1azlWaTBpM0RROCIsImFwcHJvdmVkX2J5IjoidXNlciIsImFwcHJvdmVyIjoib3JnYW5pc2F0aW9uIiwib3JnYW5pc2F0aW9uIjp7Im5hbWUiOiJOb3JkbHlzIEJ5Z2cgQUIiLCJ0YXhfaWQiOiI1NTY2NzctODg5OSIsImNvdW50cnkiOiJTRSIsInNvdXJjZSI6InNlbGZfZGVjbGFyZWQifSwiaW5wdXRfdHlwZSI6ImJpb21ldHJpYyIsImFwcHJvdmVkX2F0IjoiMjAyNi0xMS0xNFQyMzo1OTozMC4wMDBaIiwiaWF0IjoxNzk0NzAwNzcwLCJleHAiOjE3OTQ3MDEwNzAsImp0aSI6ImFwcl8zMDAwMDAwMCJ9.YVCZMBQm_gBfz4PW_Mck_xFxUZWW7-lRyrmSPJ6B7uDtQNoH_4Zv-natUYXHpAqCDsbS6JjEnLuuMyrvKHcluw"
+    },
+    {
+      "name": "the organisation answered, but this company wants the user in person",
+      "expect": "user_approval_required",
+      "operation": {
+        "operation_id": "ord_9Lm4",
+        "revision": 1,
+        "state": "proposed",
+        "summary": "Order 40 boxes of A4 paper for delivery to Storgatan 1, Stockholm. SEK 6,000.00 on invoice, 30 days.",
+        "terms": {
+          "lines": [
+            {
+              "sku": "A4-80G-500",
+              "quantity": 40,
+              "unit_price": {
+                "amount": 15000,
+                "currency": "SEK"
+              }
+            }
+          ],
+          "total": {
+            "amount": 600000,
+            "currency": "SEK"
+          },
+          "payment": {
+            "method": "invoice",
+            "days": 30
+          },
+          "deliver_to": {
+            "line1": "Storgatan 1",
+            "city": "Stockholm",
+            "country": "SE"
+          }
+        },
+        "expires_at": "2026-11-15T00:20:00Z",
+        "user_approval_required": true
+      },
+      "confirm": {
+        "approved_by": "user"
+      },
+      "options": {
+        "approvers": [
+          "user"
+        ]
+      },
+      "approval": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLWFwcHJvdmFsK2p3dCIsImtpZCI6ImFwcHJvdmFscy0yMDI2LTExIn0.eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImF1ZCI6Imh0dHBzOi8vYXV0aC5zaG9wLmV4YW1wbGUiLCJvcGVyYXRpb25faWQiOiJvcmRfOUxtNCIsInJldmlzaW9uIjoxLCJ0ZXJtc19oYXNoIjoibGlqVmlOWE5QS2NLRDM3Qm8wVDdWLThtc1ZiUWVGcnp1azlWaTBpM0RROCIsImFwcHJvdmVkX2J5IjoidXNlciIsImFwcHJvdmVyIjoib3JnYW5pc2F0aW9uIiwiaW5wdXRfdHlwZSI6ImRldmljZV9rZXkiLCJhcHByb3ZlZF9hdCI6IjIwMjYtMTEtMTRUMjM6NTk6MzAuMDAwWiIsImlhdCI6MTc5NDcwMDc3MCwiZXhwIjoxNzk0NzAxMDcwLCJqdGkiOiJhcHJfNDAwMDAwMDAifQ.x83VcZo9A0guXyDHBhZCxbNlygSYMbZYxBaiSVlxrU1QQlY_JsPVMM9lKSzS55GXHX84nGS9CsCGT3PF6KkdNw"
+    },
+    {
+      "name": "a delegate answered where the user's own approval is required",
+      "expect": "user_approval_required",
+      "note": "a company MAY accept a delegate (options.approvers); refusing is the default",
+      "operation": {
+        "operation_id": "ord_9Lm4",
+        "revision": 1,
+        "state": "proposed",
+        "summary": "Order 40 boxes of A4 paper for delivery to Storgatan 1, Stockholm. SEK 6,000.00 on invoice, 30 days.",
+        "terms": {
+          "lines": [
+            {
+              "sku": "A4-80G-500",
+              "quantity": 40,
+              "unit_price": {
+                "amount": 15000,
+                "currency": "SEK"
+              }
+            }
+          ],
+          "total": {
+            "amount": 600000,
+            "currency": "SEK"
+          },
+          "payment": {
+            "method": "invoice",
+            "days": 30
+          },
+          "deliver_to": {
+            "line1": "Storgatan 1",
+            "city": "Stockholm",
+            "country": "SE"
+          }
+        },
+        "expires_at": "2026-11-15T00:20:00Z",
+        "user_approval_required": true
+      },
+      "confirm": {
+        "approved_by": "user"
+      },
+      "approval": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLWFwcHJvdmFsK2p3dCIsImtpZCI6ImFwcHJvdmFscy0yMDI2LTExIn0.eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImF1ZCI6Imh0dHBzOi8vYXV0aC5zaG9wLmV4YW1wbGUiLCJvcGVyYXRpb25faWQiOiJvcmRfOUxtNCIsInJldmlzaW9uIjoxLCJ0ZXJtc19oYXNoIjoibGlqVmlOWE5QS2NLRDM3Qm8wVDdWLThtc1ZiUWVGcnp1azlWaTBpM0RROCIsImFwcHJvdmVkX2J5IjoidXNlciIsImFwcHJvdmVyIjoiZGVsZWdhdGUiLCJpbnB1dF90eXBlIjoiZGV2aWNlX2tleSIsImFwcHJvdmVkX2F0IjoiMjAyNi0xMS0xNFQyMzo1OTozMC4wMDBaIiwiaWF0IjoxNzk0NzAwNzcwLCJleHAiOjE3OTQ3MDEwNzAsImp0aSI6ImFwcl81MDAwMDAwMCJ9.y7ObCfM7IHG2PTDlSPWACYSYhRrPh2Vo-LxpxZh8FSkMYTnjjAoXIhkGyndbBbuID7JZccvUDxRr8rzLFbS4gQ"
+    },
+    {
+      "name": "a standing permission where the user's own approval is required",
+      "expect": "user_approval_required",
+      "operation": {
+        "operation_id": "ord_9Lm4",
+        "revision": 1,
+        "state": "proposed",
+        "summary": "Order 40 boxes of A4 paper for delivery to Storgatan 1, Stockholm. SEK 6,000.00 on invoice, 30 days.",
+        "terms": {
+          "lines": [
+            {
+              "sku": "A4-80G-500",
+              "quantity": 40,
+              "unit_price": {
+                "amount": 15000,
+                "currency": "SEK"
+              }
+            }
+          ],
+          "total": {
+            "amount": 600000,
+            "currency": "SEK"
+          },
+          "payment": {
+            "method": "invoice",
+            "days": 30
+          },
+          "deliver_to": {
+            "line1": "Storgatan 1",
+            "city": "Stockholm",
+            "country": "SE"
+          }
+        },
+        "expires_at": "2026-11-15T00:20:00Z",
+        "user_approval_required": true
+      },
+      "confirm": {
+        "approved_by": "standing_permission"
+      },
+      "approval": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLWFwcHJvdmFsK2p3dCIsImtpZCI6ImFwcHJvdmFscy0yMDI2LTExIn0.eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImF1ZCI6Imh0dHBzOi8vYXV0aC5zaG9wLmV4YW1wbGUiLCJvcGVyYXRpb25faWQiOiJvcmRfOUxtNCIsInJldmlzaW9uIjoxLCJ0ZXJtc19oYXNoIjoibGlqVmlOWE5QS2NLRDM3Qm8wVDdWLThtc1ZiUWVGcnp1azlWaTBpM0RROCIsImFwcHJvdmVkX2J5Ijoic3RhbmRpbmdfcGVybWlzc2lvbiIsImlucHV0X3R5cGUiOiJub25lIiwiYXBwcm92ZWRfYXQiOiIyMDI2LTExLTE0VDIzOjU5OjMwWiIsImlhdCI6MTc5NDcwMDc3MCwiZXhwIjoxNzk0NzAxMDcwLCJqdGkiOiJhcHJfcmF3XzYifQ.qOWi8CLLxhozuIpiKeLkV3d0gRQS_FTmGT4tkUtY4s8VjsTdR7F4br8Ch5hL6mi12380Kc082XRB6LqB-OEsMg"
+    },
+    {
+      "name": "from an approval service the company does not list",
+      "expect": "service_not_accepted",
+      "operation": {
+        "operation_id": "ord_8Kq2",
+        "revision": 1,
+        "state": "proposed",
+        "summary": "Order 40 boxes of A4 paper for delivery to Storgatan 1, Stockholm. SEK 6,000.00 on invoice, 30 days.",
+        "terms": {
+          "lines": [
+            {
+              "sku": "A4-80G-500",
+              "quantity": 40,
+              "unit_price": {
+                "amount": 15000,
+                "currency": "SEK"
+              }
+            }
+          ],
+          "total": {
+            "amount": 600000,
+            "currency": "SEK"
+          },
+          "payment": {
+            "method": "invoice",
+            "days": 30
+          },
+          "deliver_to": {
+            "line1": "Storgatan 1",
+            "city": "Stockholm",
+            "country": "SE"
+          }
+        },
+        "expires_at": "2026-11-15T00:20:00Z",
+        "user_approval_required": false
+      },
+      "confirm": {
+        "approved_by": "standing_permission"
+      },
+      "approval": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLWFwcHJvdmFsK2p3dCIsImtpZCI6ImFwcHJvdmFscy0yMDI2LTExIn0.eyJpc3MiOiJodHRwczovL3VubGlzdGVkLmV4YW1wbGUub3JnIiwiYXVkIjoiaHR0cHM6Ly9hdXRoLnNob3AuZXhhbXBsZSIsIm9wZXJhdGlvbl9pZCI6Im9yZF84S3EyIiwicmV2aXNpb24iOjEsInRlcm1zX2hhc2giOiJlTW13LTZJRU1oM1FqVzFTallGVm1KdHpQdFl2TW80T3AtaWNDS0Rlcjg0IiwiYXBwcm92ZWRfYnkiOiJzdGFuZGluZ19wZXJtaXNzaW9uIiwiaW5wdXRfdHlwZSI6Im5vbmUiLCJhcHByb3ZlZF9hdCI6IjIwMjYtMTEtMTRUMjM6NTk6MzBaIiwiaWF0IjoxNzk0NzAwNzcwLCJleHAiOjE3OTQ3MDEwNzAsImp0aSI6ImFwcl9yYXdfNyJ9.-sa2C9Hk6oPEGKsl_2jgJ0Gkg_a8l2kuolJKWN9g31K1ei-gbS7OTjcj_h4pPhG8MTp2JQ2x_6q6hkvnkN2iqA"
+    },
+    {
+      "name": "signed with a key id the service does not publish",
+      "expect": "key_not_found",
+      "operation": {
+        "operation_id": "ord_8Kq2",
+        "revision": 1,
+        "state": "proposed",
+        "summary": "Order 40 boxes of A4 paper for delivery to Storgatan 1, Stockholm. SEK 6,000.00 on invoice, 30 days.",
+        "terms": {
+          "lines": [
+            {
+              "sku": "A4-80G-500",
+              "quantity": 40,
+              "unit_price": {
+                "amount": 15000,
+                "currency": "SEK"
+              }
+            }
+          ],
+          "total": {
+            "amount": 600000,
+            "currency": "SEK"
+          },
+          "payment": {
+            "method": "invoice",
+            "days": 30
+          },
+          "deliver_to": {
+            "line1": "Storgatan 1",
+            "city": "Stockholm",
+            "country": "SE"
+          }
+        },
+        "expires_at": "2026-11-15T00:20:00Z",
+        "user_approval_required": false
+      },
+      "confirm": {
+        "approved_by": "standing_permission"
+      },
+      "approval": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLWFwcHJvdmFsK2p3dCIsImtpZCI6Im5vLXN1Y2gta2V5In0.eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImF1ZCI6Imh0dHBzOi8vYXV0aC5zaG9wLmV4YW1wbGUiLCJvcGVyYXRpb25faWQiOiJvcmRfOEtxMiIsInJldmlzaW9uIjoxLCJ0ZXJtc19oYXNoIjoiZU1tdy02SUVNaDNRalcxU2pZRlZtSnR6UHRZdk1vNE9wLWljQ0tEZXI4NCIsImFwcHJvdmVkX2J5Ijoic3RhbmRpbmdfcGVybWlzc2lvbiIsImlucHV0X3R5cGUiOiJub25lIiwiYXBwcm92ZWRfYXQiOiIyMDI2LTExLTE0VDIzOjU5OjMwWiIsImlhdCI6MTc5NDcwMDc3MCwiZXhwIjoxNzk0NzAxMDcwLCJqdGkiOiJhcHJfcmF3XzgifQ.TKlMsbNxG4S0bRpJuZ8YqnRqH8GmnfqNcyPT2Yt2J0pynOBiZbF9ECzKkghAwWyaWccPH3PC9gzwTCmT6xbcXw"
+    },
+    {
+      "name": "signed by someone else under the service's key id",
+      "expect": "bad_signature",
+      "operation": {
+        "operation_id": "ord_8Kq2",
+        "revision": 1,
+        "state": "proposed",
+        "summary": "Order 40 boxes of A4 paper for delivery to Storgatan 1, Stockholm. SEK 6,000.00 on invoice, 30 days.",
+        "terms": {
+          "lines": [
+            {
+              "sku": "A4-80G-500",
+              "quantity": 40,
+              "unit_price": {
+                "amount": 15000,
+                "currency": "SEK"
+              }
+            }
+          ],
+          "total": {
+            "amount": 600000,
+            "currency": "SEK"
+          },
+          "payment": {
+            "method": "invoice",
+            "days": 30
+          },
+          "deliver_to": {
+            "line1": "Storgatan 1",
+            "city": "Stockholm",
+            "country": "SE"
+          }
+        },
+        "expires_at": "2026-11-15T00:20:00Z",
+        "user_approval_required": false
+      },
+      "confirm": {
+        "approved_by": "standing_permission"
+      },
+      "approval": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLWFwcHJvdmFsK2p3dCIsImtpZCI6ImFwcHJvdmFscy0yMDI2LTExIn0.eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImF1ZCI6Imh0dHBzOi8vYXV0aC5zaG9wLmV4YW1wbGUiLCJvcGVyYXRpb25faWQiOiJvcmRfOEtxMiIsInJldmlzaW9uIjoxLCJ0ZXJtc19oYXNoIjoiZU1tdy02SUVNaDNRalcxU2pZRlZtSnR6UHRZdk1vNE9wLWljQ0tEZXI4NCIsImFwcHJvdmVkX2J5Ijoic3RhbmRpbmdfcGVybWlzc2lvbiIsImlucHV0X3R5cGUiOiJub25lIiwiYXBwcm92ZWRfYXQiOiIyMDI2LTExLTE0VDIzOjU5OjMwWiIsImlhdCI6MTc5NDcwMDc3MCwiZXhwIjoxNzk0NzAxMDcwLCJqdGkiOiJhcHJfcmF3XzkifQ.i1rUtYsEzaxfiZZ_XhD8JSsg0Zu2pVm3ZeGTLOHqwAYA3GhbjkO3DEVZ6_VNMD09a1o_pKNoBDYr0YYct7TN2A"
+    },
+    {
+      "name": "addressed to another company",
+      "expect": "wrong_audience",
+      "operation": {
+        "operation_id": "ord_8Kq2",
+        "revision": 1,
+        "state": "proposed",
+        "summary": "Order 40 boxes of A4 paper for delivery to Storgatan 1, Stockholm. SEK 6,000.00 on invoice, 30 days.",
+        "terms": {
+          "lines": [
+            {
+              "sku": "A4-80G-500",
+              "quantity": 40,
+              "unit_price": {
+                "amount": 15000,
+                "currency": "SEK"
+              }
+            }
+          ],
+          "total": {
+            "amount": 600000,
+            "currency": "SEK"
+          },
+          "payment": {
+            "method": "invoice",
+            "days": 30
+          },
+          "deliver_to": {
+            "line1": "Storgatan 1",
+            "city": "Stockholm",
+            "country": "SE"
+          }
+        },
+        "expires_at": "2026-11-15T00:20:00Z",
+        "user_approval_required": false
+      },
+      "confirm": {
+        "approved_by": "standing_permission"
+      },
+      "approval": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLWFwcHJvdmFsK2p3dCIsImtpZCI6ImFwcHJvdmFscy0yMDI2LTExIn0.eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImF1ZCI6Imh0dHBzOi8vYXV0aC5vdGhlci1zaG9wLmV4YW1wbGUiLCJvcGVyYXRpb25faWQiOiJvcmRfOEtxMiIsInJldmlzaW9uIjoxLCJ0ZXJtc19oYXNoIjoiZU1tdy02SUVNaDNRalcxU2pZRlZtSnR6UHRZdk1vNE9wLWljQ0tEZXI4NCIsImFwcHJvdmVkX2J5Ijoic3RhbmRpbmdfcGVybWlzc2lvbiIsImlucHV0X3R5cGUiOiJub25lIiwiYXBwcm92ZWRfYXQiOiIyMDI2LTExLTE0VDIzOjU5OjMwWiIsImlhdCI6MTc5NDcwMDc3MCwiZXhwIjoxNzk0NzAxMDcwLCJqdGkiOiJhcHJfcmF3XzEwIn0.R2af-L-WTyP00q8F3zdLID9sL4UEUQHJ4g0GLvO-87oPGusI_5pqfDLNAHWyHcvdCC3YksvAPJLic-eN0UDcWw"
+    },
+    {
+      "name": "expired",
+      "expect": "expired",
+      "operation": {
+        "operation_id": "ord_8Kq2",
+        "revision": 1,
+        "state": "proposed",
+        "summary": "Order 40 boxes of A4 paper for delivery to Storgatan 1, Stockholm. SEK 6,000.00 on invoice, 30 days.",
+        "terms": {
+          "lines": [
+            {
+              "sku": "A4-80G-500",
+              "quantity": 40,
+              "unit_price": {
+                "amount": 15000,
+                "currency": "SEK"
+              }
+            }
+          ],
+          "total": {
+            "amount": 600000,
+            "currency": "SEK"
+          },
+          "payment": {
+            "method": "invoice",
+            "days": 30
+          },
+          "deliver_to": {
+            "line1": "Storgatan 1",
+            "city": "Stockholm",
+            "country": "SE"
+          }
+        },
+        "expires_at": "2026-11-15T00:20:00Z",
+        "user_approval_required": false
+      },
+      "confirm": {
+        "approved_by": "standing_permission"
+      },
+      "approval": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLWFwcHJvdmFsK2p3dCIsImtpZCI6ImFwcHJvdmFscy0yMDI2LTExIn0.eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImF1ZCI6Imh0dHBzOi8vYXV0aC5zaG9wLmV4YW1wbGUiLCJvcGVyYXRpb25faWQiOiJvcmRfOEtxMiIsInJldmlzaW9uIjoxLCJ0ZXJtc19oYXNoIjoiZU1tdy02SUVNaDNRalcxU2pZRlZtSnR6UHRZdk1vNE9wLWljQ0tEZXI4NCIsImFwcHJvdmVkX2J5Ijoic3RhbmRpbmdfcGVybWlzc2lvbiIsImlucHV0X3R5cGUiOiJub25lIiwiYXBwcm92ZWRfYXQiOiIyMDI2LTExLTE0VDIzOjU5OjMwWiIsImlhdCI6MTc5NDcwMDIwMCwiZXhwIjoxNzk0NzAwNTAwLCJqdGkiOiJhcHJfcmF3XzExIn0.6CKW5ribuMiSM8EIFpvx8l5YB9O45O7FNzvZz5Hn7kyn7UCQD6t9e4vJOxFdAwdcQGqWFHOrFXxBknyyMT547g"
+    },
+    {
+      "name": "claims to last longer than 900 seconds",
+      "expect": "lifetime_too_long",
+      "operation": {
+        "operation_id": "ord_8Kq2",
+        "revision": 1,
+        "state": "proposed",
+        "summary": "Order 40 boxes of A4 paper for delivery to Storgatan 1, Stockholm. SEK 6,000.00 on invoice, 30 days.",
+        "terms": {
+          "lines": [
+            {
+              "sku": "A4-80G-500",
+              "quantity": 40,
+              "unit_price": {
+                "amount": 15000,
+                "currency": "SEK"
+              }
+            }
+          ],
+          "total": {
+            "amount": 600000,
+            "currency": "SEK"
+          },
+          "payment": {
+            "method": "invoice",
+            "days": 30
+          },
+          "deliver_to": {
+            "line1": "Storgatan 1",
+            "city": "Stockholm",
+            "country": "SE"
+          }
+        },
+        "expires_at": "2026-11-15T00:20:00Z",
+        "user_approval_required": false
+      },
+      "confirm": {
+        "approved_by": "standing_permission"
+      },
+      "approval": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLWFwcHJvdmFsK2p3dCIsImtpZCI6ImFwcHJvdmFscy0yMDI2LTExIn0.eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImF1ZCI6Imh0dHBzOi8vYXV0aC5zaG9wLmV4YW1wbGUiLCJvcGVyYXRpb25faWQiOiJvcmRfOEtxMiIsInJldmlzaW9uIjoxLCJ0ZXJtc19oYXNoIjoiZU1tdy02SUVNaDNRalcxU2pZRlZtSnR6UHRZdk1vNE9wLWljQ0tEZXI4NCIsImFwcHJvdmVkX2J5Ijoic3RhbmRpbmdfcGVybWlzc2lvbiIsImlucHV0X3R5cGUiOiJub25lIiwiYXBwcm92ZWRfYXQiOiIyMDI2LTExLTE0VDIzOjU5OjMwWiIsImlhdCI6MTc5NDcwMDc3MCwiZXhwIjoxNzk0NzAxODAwLCJqdGkiOiJhcHJfcmF3XzEyIn0.0FAp_M0YszOiJ0QorUQ-h1AZrsI8jU1QbOM5Ynu-M_4LJquqCZhCYwdy8nNMrkCIJovZgBG_PJ0a5ztVbT4HAw"
+    },
+    {
+      "name": "lasts beyond the proposal",
+      "expect": "outlives_operation",
+      "note": "the terms fingerprint does not cover expires_at, so this fails on the time, not on the terms",
+      "operation": {
+        "operation_id": "ord_8Kq2",
+        "revision": 1,
+        "state": "proposed",
+        "summary": "Order 40 boxes of A4 paper for delivery to Storgatan 1, Stockholm. SEK 6,000.00 on invoice, 30 days.",
+        "terms": {
+          "lines": [
+            {
+              "sku": "A4-80G-500",
+              "quantity": 40,
+              "unit_price": {
+                "amount": 15000,
+                "currency": "SEK"
+              }
+            }
+          ],
+          "total": {
+            "amount": 600000,
+            "currency": "SEK"
+          },
+          "payment": {
+            "method": "invoice",
+            "days": 30
+          },
+          "deliver_to": {
+            "line1": "Storgatan 1",
+            "city": "Stockholm",
+            "country": "SE"
+          }
+        },
+        "expires_at": "2026-11-15T00:02:00Z",
+        "user_approval_required": false
+      },
+      "confirm": {
+        "approved_by": "standing_permission"
+      },
+      "approval": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLWFwcHJvdmFsK2p3dCIsImtpZCI6ImFwcHJvdmFscy0yMDI2LTExIn0.eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImF1ZCI6Imh0dHBzOi8vYXV0aC5zaG9wLmV4YW1wbGUiLCJvcGVyYXRpb25faWQiOiJvcmRfOEtxMiIsInJldmlzaW9uIjoxLCJ0ZXJtc19oYXNoIjoiZU1tdy02SUVNaDNRalcxU2pZRlZtSnR6UHRZdk1vNE9wLWljQ0tEZXI4NCIsImFwcHJvdmVkX2J5Ijoic3RhbmRpbmdfcGVybWlzc2lvbiIsImlucHV0X3R5cGUiOiJub25lIiwiYXBwcm92ZWRfYXQiOiIyMDI2LTExLTE0VDIzOjU5OjMwWiIsImlhdCI6MTc5NDcwMDc3MCwiZXhwIjoxNzk0NzAxNDAwLCJqdGkiOiJhcHJfcmF3XzEzIn0.odbbpb9ZZxoesW_bi6gxxUTffWvrWutRz1aQ-k-jZ3XlwmEOpQWuMVBdduh9nIMEbuEUqwY99xXsBbdm9ZJIVA"
+    },
+    {
+      "name": "for another operation",
+      "expect": "operation_mismatch",
+      "operation": {
+        "operation_id": "ord_8Kq2",
+        "revision": 1,
+        "state": "proposed",
+        "summary": "Order 40 boxes of A4 paper for delivery to Storgatan 1, Stockholm. SEK 6,000.00 on invoice, 30 days.",
+        "terms": {
+          "lines": [
+            {
+              "sku": "A4-80G-500",
+              "quantity": 40,
+              "unit_price": {
+                "amount": 15000,
+                "currency": "SEK"
+              }
+            }
+          ],
+          "total": {
+            "amount": 600000,
+            "currency": "SEK"
+          },
+          "payment": {
+            "method": "invoice",
+            "days": 30
+          },
+          "deliver_to": {
+            "line1": "Storgatan 1",
+            "city": "Stockholm",
+            "country": "SE"
+          }
+        },
+        "expires_at": "2026-11-15T00:20:00Z",
+        "user_approval_required": false
+      },
+      "confirm": {
+        "approved_by": "standing_permission"
+      },
+      "approval": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLWFwcHJvdmFsK2p3dCIsImtpZCI6ImFwcHJvdmFscy0yMDI2LTExIn0.eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImF1ZCI6Imh0dHBzOi8vYXV0aC5zaG9wLmV4YW1wbGUiLCJvcGVyYXRpb25faWQiOiJvcmRfb3RoZXIiLCJyZXZpc2lvbiI6MSwidGVybXNfaGFzaCI6ImVNbXctNklFTWgzUWpXMVNqWUZWbUp0elB0WXZNbzRPcC1pY0NLRGVyODQiLCJhcHByb3ZlZF9ieSI6InN0YW5kaW5nX3Blcm1pc3Npb24iLCJpbnB1dF90eXBlIjoibm9uZSIsImFwcHJvdmVkX2F0IjoiMjAyNi0xMS0xNFQyMzo1OTozMFoiLCJpYXQiOjE3OTQ3MDA3NzAsImV4cCI6MTc5NDcwMTA3MCwianRpIjoiYXByX3Jhd18xNCJ9.wDBwL4AcQ87wCgmZSLXIZJr5pYUGzA_mARX_Krm0qoZsYmIWRC2iTQMkjzZqGSh3puoHApVMzuqxYiFTaXPtig"
+    },
+    {
+      "name": "for another revision",
+      "expect": "revision_mismatch",
+      "operation": {
+        "operation_id": "ord_8Kq2",
+        "revision": 1,
+        "state": "proposed",
+        "summary": "Order 40 boxes of A4 paper for delivery to Storgatan 1, Stockholm. SEK 6,000.00 on invoice, 30 days.",
+        "terms": {
+          "lines": [
+            {
+              "sku": "A4-80G-500",
+              "quantity": 40,
+              "unit_price": {
+                "amount": 15000,
+                "currency": "SEK"
+              }
+            }
+          ],
+          "total": {
+            "amount": 600000,
+            "currency": "SEK"
+          },
+          "payment": {
+            "method": "invoice",
+            "days": 30
+          },
+          "deliver_to": {
+            "line1": "Storgatan 1",
+            "city": "Stockholm",
+            "country": "SE"
+          }
+        },
+        "expires_at": "2026-11-15T00:20:00Z",
+        "user_approval_required": false
+      },
+      "confirm": {
+        "approved_by": "standing_permission"
+      },
+      "approval": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLWFwcHJvdmFsK2p3dCIsImtpZCI6ImFwcHJvdmFscy0yMDI2LTExIn0.eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImF1ZCI6Imh0dHBzOi8vYXV0aC5zaG9wLmV4YW1wbGUiLCJvcGVyYXRpb25faWQiOiJvcmRfOEtxMiIsInJldmlzaW9uIjoyLCJ0ZXJtc19oYXNoIjoiZU1tdy02SUVNaDNRalcxU2pZRlZtSnR6UHRZdk1vNE9wLWljQ0tEZXI4NCIsImFwcHJvdmVkX2J5Ijoic3RhbmRpbmdfcGVybWlzc2lvbiIsImlucHV0X3R5cGUiOiJub25lIiwiYXBwcm92ZWRfYXQiOiIyMDI2LTExLTE0VDIzOjU5OjMwWiIsImlhdCI6MTc5NDcwMDc3MCwiZXhwIjoxNzk0NzAxMDcwLCJqdGkiOiJhcHJfcmF3XzE1In0.G0ealCRgMy8OQNVGWBL2Ppu1DL6iniRHvouD0lp4jdThefoxpxbY9u7CreXOxq3f23SHVAZ8W_Py4DHiV7u9nQ"
+    },
+    {
+      "name": "the company's own copy has another price",
+      "expect": "terms_mismatch",
+      "note": "compute the fingerprint from YOUR stored revision, never from the request",
+      "operation": {
+        "operation_id": "ord_8Kq2",
+        "revision": 1,
+        "state": "proposed",
+        "summary": "Order 40 boxes of A4 paper for delivery to Storgatan 1, Stockholm. SEK 6,000.00 on invoice, 30 days.",
+        "terms": {
+          "lines": [
+            {
+              "sku": "A4-80G-500",
+              "quantity": 40,
+              "unit_price": {
+                "amount": 15000,
+                "currency": "SEK"
+              }
+            }
+          ],
+          "total": {
+            "amount": 660000,
+            "currency": "SEK"
+          },
+          "payment": {
+            "method": "invoice",
+            "days": 30
+          },
+          "deliver_to": {
+            "line1": "Storgatan 1",
+            "city": "Stockholm",
+            "country": "SE"
+          }
+        },
+        "expires_at": "2026-11-15T00:20:00Z",
+        "user_approval_required": false
+      },
+      "confirm": {
+        "approved_by": "standing_permission"
+      },
+      "approval": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLWFwcHJvdmFsK2p3dCIsImtpZCI6ImFwcHJvdmFscy0yMDI2LTExIn0.eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImF1ZCI6Imh0dHBzOi8vYXV0aC5zaG9wLmV4YW1wbGUiLCJvcGVyYXRpb25faWQiOiJvcmRfOEtxMiIsInJldmlzaW9uIjoxLCJ0ZXJtc19oYXNoIjoiZU1tdy02SUVNaDNRalcxU2pZRlZtSnR6UHRZdk1vNE9wLWljQ0tEZXI4NCIsImFwcHJvdmVkX2J5Ijoic3RhbmRpbmdfcGVybWlzc2lvbiIsImlucHV0X3R5cGUiOiJub25lIiwiYXBwcm92ZWRfYXQiOiIyMDI2LTExLTE0VDIzOjU5OjMwLjAwMFoiLCJpYXQiOjE3OTQ3MDA3NzAsImV4cCI6MTc5NDcwMTA3MCwianRpIjoiYXByXzE2MDAwMDAwIn0.FMMBYvc3YxNgSZwtpdrwFLNkOxSmI2xTvLN-DZunK5QeuhZdXW_QtfhBboNT9zUF0gTf-ImO68TJDndIsNz6jQ"
+    },
+    {
+      "name": "the confirm says user, the approval says standing permission",
+      "expect": "approved_by_mismatch",
+      "operation": {
+        "operation_id": "ord_8Kq2",
+        "revision": 1,
+        "state": "proposed",
+        "summary": "Order 40 boxes of A4 paper for delivery to Storgatan 1, Stockholm. SEK 6,000.00 on invoice, 30 days.",
+        "terms": {
+          "lines": [
+            {
+              "sku": "A4-80G-500",
+              "quantity": 40,
+              "unit_price": {
+                "amount": 15000,
+                "currency": "SEK"
+              }
+            }
+          ],
+          "total": {
+            "amount": 600000,
+            "currency": "SEK"
+          },
+          "payment": {
+            "method": "invoice",
+            "days": 30
+          },
+          "deliver_to": {
+            "line1": "Storgatan 1",
+            "city": "Stockholm",
+            "country": "SE"
+          }
+        },
+        "expires_at": "2026-11-15T00:20:00Z",
+        "user_approval_required": false
+      },
+      "confirm": {
+        "approved_by": "user"
+      },
+      "approval": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLWFwcHJvdmFsK2p3dCIsImtpZCI6ImFwcHJvdmFscy0yMDI2LTExIn0.eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImF1ZCI6Imh0dHBzOi8vYXV0aC5zaG9wLmV4YW1wbGUiLCJvcGVyYXRpb25faWQiOiJvcmRfOEtxMiIsInJldmlzaW9uIjoxLCJ0ZXJtc19oYXNoIjoiZU1tdy02SUVNaDNRalcxU2pZRlZtSnR6UHRZdk1vNE9wLWljQ0tEZXI4NCIsImFwcHJvdmVkX2J5Ijoic3RhbmRpbmdfcGVybWlzc2lvbiIsImlucHV0X3R5cGUiOiJub25lIiwiYXBwcm92ZWRfYXQiOiIyMDI2LTExLTE0VDIzOjU5OjMwLjAwMFoiLCJpYXQiOjE3OTQ3MDA3NzAsImV4cCI6MTc5NDcwMTA3MCwianRpIjoiYXByXzE3MDAwMDAwIn0.0S-rAkyt5jHjhYEJTSvTVocbtbrXNxNJuTV5GzZnbLLrtG8zUOliewrvO51IC4VR2BeqjRC206QI2XHmSFpvjw"
+    },
+    {
+      "name": "names another user than the session",
+      "expect": "wrong_user",
+      "operation": {
+        "operation_id": "ord_8Kq2",
+        "revision": 1,
+        "state": "proposed",
+        "summary": "Order 40 boxes of A4 paper for delivery to Storgatan 1, Stockholm. SEK 6,000.00 on invoice, 30 days.",
+        "terms": {
+          "lines": [
+            {
+              "sku": "A4-80G-500",
+              "quantity": 40,
+              "unit_price": {
+                "amount": 15000,
+                "currency": "SEK"
+              }
+            }
+          ],
+          "total": {
+            "amount": 600000,
+            "currency": "SEK"
+          },
+          "payment": {
+            "method": "invoice",
+            "days": 30
+          },
+          "deliver_to": {
+            "line1": "Storgatan 1",
+            "city": "Stockholm",
+            "country": "SE"
+          }
+        },
+        "expires_at": "2026-11-15T00:20:00Z",
+        "user_approval_required": false
+      },
+      "confirm": {
+        "approved_by": "standing_permission",
+        "sub": "usr_someone_else"
+      },
+      "approval": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLWFwcHJvdmFsK2p3dCIsImtpZCI6ImFwcHJvdmFscy0yMDI2LTExIn0.eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImF1ZCI6Imh0dHBzOi8vYXV0aC5zaG9wLmV4YW1wbGUiLCJzdWIiOiJ1c3JfUTdjMXZLIiwib3BlcmF0aW9uX2lkIjoib3JkXzhLcTIiLCJyZXZpc2lvbiI6MSwidGVybXNfaGFzaCI6ImVNbXctNklFTWgzUWpXMVNqWUZWbUp0elB0WXZNbzRPcC1pY0NLRGVyODQiLCJhcHByb3ZlZF9ieSI6InN0YW5kaW5nX3Blcm1pc3Npb24iLCJpbnB1dF90eXBlIjoibm9uZSIsImFwcHJvdmVkX2F0IjoiMjAyNi0xMS0xNFQyMzo1OTozMC4wMDBaIiwiaWF0IjoxNzk0NzAwNzcwLCJleHAiOjE3OTQ3MDEwNzAsImp0aSI6ImFwcl8xODAwMDAwMCJ9.PH25mAXGQJfBV34to7ts5tbqIdTJPzYEJ0JZFfjiwipovj89zH7saD6ztwWuSHbPQvu6IXLn5tonxNO7R5-3pA"
+    },
+    {
+      "name": "bound to another agent key than the request proved",
+      "expect": "wrong_key",
+      "operation": {
+        "operation_id": "ord_8Kq2",
+        "revision": 1,
+        "state": "proposed",
+        "summary": "Order 40 boxes of A4 paper for delivery to Storgatan 1, Stockholm. SEK 6,000.00 on invoice, 30 days.",
+        "terms": {
+          "lines": [
+            {
+              "sku": "A4-80G-500",
+              "quantity": 40,
+              "unit_price": {
+                "amount": 15000,
+                "currency": "SEK"
+              }
+            }
+          ],
+          "total": {
+            "amount": 600000,
+            "currency": "SEK"
+          },
+          "payment": {
+            "method": "invoice",
+            "days": 30
+          },
+          "deliver_to": {
+            "line1": "Storgatan 1",
+            "city": "Stockholm",
+            "country": "SE"
+          }
+        },
+        "expires_at": "2026-11-15T00:20:00Z",
+        "user_approval_required": false
+      },
+      "confirm": {
+        "approved_by": "standing_permission",
+        "jkt": "thumb-B"
+      },
+      "approval": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLWFwcHJvdmFsK2p3dCIsImtpZCI6ImFwcHJvdmFscy0yMDI2LTExIn0.eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImF1ZCI6Imh0dHBzOi8vYXV0aC5zaG9wLmV4YW1wbGUiLCJvcGVyYXRpb25faWQiOiJvcmRfOEtxMiIsInJldmlzaW9uIjoxLCJ0ZXJtc19oYXNoIjoiZU1tdy02SUVNaDNRalcxU2pZRlZtSnR6UHRZdk1vNE9wLWljQ0tEZXI4NCIsImFwcHJvdmVkX2J5Ijoic3RhbmRpbmdfcGVybWlzc2lvbiIsImNuZiI6eyJqa3QiOiJ0aHVtYi1BIn0sImlucHV0X3R5cGUiOiJub25lIiwiYXBwcm92ZWRfYXQiOiIyMDI2LTExLTE0VDIzOjU5OjMwLjAwMFoiLCJpYXQiOjE3OTQ3MDA3NzAsImV4cCI6MTc5NDcwMTA3MCwianRpIjoiYXByXzE5MDAwMDAwIn0.4aLaa6sbuG-BbRf028i59i0kZXyAYS0Y3Bu_LVaZcU2wia0DFtDUz8TXqM3mKOjxxYAzl1K6HAlBGnC2qEjzOw"
+    },
+    {
+      "name": "not an approval of this extension (wrong typ)",
+      "expect": "malformed",
+      "operation": {
+        "operation_id": "ord_8Kq2",
+        "revision": 1,
+        "state": "proposed",
+        "summary": "Order 40 boxes of A4 paper for delivery to Storgatan 1, Stockholm. SEK 6,000.00 on invoice, 30 days.",
+        "terms": {
+          "lines": [
+            {
+              "sku": "A4-80G-500",
+              "quantity": 40,
+              "unit_price": {
+                "amount": 15000,
+                "currency": "SEK"
+              }
+            }
+          ],
+          "total": {
+            "amount": 600000,
+            "currency": "SEK"
+          },
+          "payment": {
+            "method": "invoice",
+            "days": 30
+          },
+          "deliver_to": {
+            "line1": "Storgatan 1",
+            "city": "Stockholm",
+            "country": "SE"
+          }
+        },
+        "expires_at": "2026-11-15T00:20:00Z",
+        "user_approval_required": false
+      },
+      "confirm": {
+        "approved_by": "standing_permission"
+      },
+      "approval": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6ImFwcHJvdmFscy0yMDI2LTExIn0.eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImF1ZCI6Imh0dHBzOi8vYXV0aC5zaG9wLmV4YW1wbGUiLCJvcGVyYXRpb25faWQiOiJvcmRfOEtxMiIsInJldmlzaW9uIjoxLCJ0ZXJtc19oYXNoIjoiZU1tdy02SUVNaDNRalcxU2pZRlZtSnR6UHRZdk1vNE9wLWljQ0tEZXI4NCIsImFwcHJvdmVkX2J5Ijoic3RhbmRpbmdfcGVybWlzc2lvbiIsImlucHV0X3R5cGUiOiJub25lIiwiYXBwcm92ZWRfYXQiOiIyMDI2LTExLTE0VDIzOjU5OjMwWiIsImlhdCI6MTc5NDcwMDc3MCwiZXhwIjoxNzk0NzAxMDcwLCJqdGkiOiJhcHJfcmF3XzIwIn0.1ehitpWaxPXKa7Js3LFoQBbwLNXR95kcTLLrrMN6SzlVbS_mFDm2bk12Cbo2lbKfT8IrYTn98qEQM0jkFIAAFg"
+    },
+    {
+      "name": "an organisation in a shape this extension does not know",
+      "expect": "malformed",
+      "operation": {
+        "operation_id": "ord_8Kq2",
+        "revision": 1,
+        "state": "proposed",
+        "summary": "Order 40 boxes of A4 paper for delivery to Storgatan 1, Stockholm. SEK 6,000.00 on invoice, 30 days.",
+        "terms": {
+          "lines": [
+            {
+              "sku": "A4-80G-500",
+              "quantity": 40,
+              "unit_price": {
+                "amount": 15000,
+                "currency": "SEK"
+              }
+            }
+          ],
+          "total": {
+            "amount": 600000,
+            "currency": "SEK"
+          },
+          "payment": {
+            "method": "invoice",
+            "days": 30
+          },
+          "deliver_to": {
+            "line1": "Storgatan 1",
+            "city": "Stockholm",
+            "country": "SE"
+          }
+        },
+        "expires_at": "2026-11-15T00:20:00Z",
+        "user_approval_required": false
+      },
+      "confirm": {
+        "approved_by": "standing_permission"
+      },
+      "approval": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLWFwcHJvdmFsK2p3dCIsImtpZCI6ImFwcHJvdmFscy0yMDI2LTExIn0.eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImF1ZCI6Imh0dHBzOi8vYXV0aC5zaG9wLmV4YW1wbGUiLCJvcGVyYXRpb25faWQiOiJvcmRfOEtxMiIsInJldmlzaW9uIjoxLCJ0ZXJtc19oYXNoIjoiZU1tdy02SUVNaDNRalcxU2pZRlZtSnR6UHRZdk1vNE9wLWljQ0tEZXI4NCIsImFwcHJvdmVkX2J5Ijoic3RhbmRpbmdfcGVybWlzc2lvbiIsImlucHV0X3R5cGUiOiJub25lIiwiYXBwcm92ZWRfYXQiOiIyMDI2LTExLTE0VDIzOjU5OjMwWiIsImlhdCI6MTc5NDcwMDc3MCwiZXhwIjoxNzk0NzAxMDcwLCJqdGkiOiJhcHJfcmF3XzIxIiwib3JnYW5pc2F0aW9uIjp7Im5hbWUiOiJOb3JkbHlzIEJ5Z2cgQUIiLCJ2ZXJpZmllZCI6dHJ1ZX19.WKfIAiDnt23WAvoBHbDHEJL7FAm_uhkGzqnUnN11cyJJ58yEvd2l4-NKYshD294hPpve-rozAYuIrPbDRA83ng"
+    },
+    {
+      "name": "used once",
+      "expect": "ok",
+      "operation": {
+        "operation_id": "ord_8Kq2",
+        "revision": 1,
+        "state": "proposed",
+        "summary": "Order 40 boxes of A4 paper for delivery to Storgatan 1, Stockholm. SEK 6,000.00 on invoice, 30 days.",
+        "terms": {
+          "lines": [
+            {
+              "sku": "A4-80G-500",
+              "quantity": 40,
+              "unit_price": {
+                "amount": 15000,
+                "currency": "SEK"
+              }
+            }
+          ],
+          "total": {
+            "amount": 600000,
+            "currency": "SEK"
+          },
+          "payment": {
+            "method": "invoice",
+            "days": 30
+          },
+          "deliver_to": {
+            "line1": "Storgatan 1",
+            "city": "Stockholm",
+            "country": "SE"
+          }
+        },
+        "expires_at": "2026-11-15T00:20:00Z",
+        "user_approval_required": false
+      },
+      "confirm": {
+        "approved_by": "standing_permission"
+      },
+      "approval": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLWFwcHJvdmFsK2p3dCIsImtpZCI6ImFwcHJvdmFscy0yMDI2LTExIn0.eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImF1ZCI6Imh0dHBzOi8vYXV0aC5zaG9wLmV4YW1wbGUiLCJvcGVyYXRpb25faWQiOiJvcmRfOEtxMiIsInJldmlzaW9uIjoxLCJ0ZXJtc19oYXNoIjoiZU1tdy02SUVNaDNRalcxU2pZRlZtSnR6UHRZdk1vNE9wLWljQ0tEZXI4NCIsImFwcHJvdmVkX2J5Ijoic3RhbmRpbmdfcGVybWlzc2lvbiIsImlucHV0X3R5cGUiOiJub25lIiwiYXBwcm92ZWRfYXQiOiIyMDI2LTExLTE0VDIzOjU5OjMwLjAwMFoiLCJpYXQiOjE3OTQ3MDA3NzAsImV4cCI6MTc5NDcwMTA3MCwianRpIjoiYXByX3VzZWRfb25jZSJ9.NGaB4APrWKql6qCccHAgGMoKHi5yKceUtd6UVnY6SVzWlMMnO3j7u_CS7-svJoEkZVHCb7aEwBPv0chglGwSQw"
+    },
+    {
+      "name": "the same approval a second time",
+      "expect": "replayed",
+      "note": "remember each jti until its exp; record it only after every other check has passed",
+      "operation": {
+        "operation_id": "ord_8Kq2",
+        "revision": 1,
+        "state": "proposed",
+        "summary": "Order 40 boxes of A4 paper for delivery to Storgatan 1, Stockholm. SEK 6,000.00 on invoice, 30 days.",
+        "terms": {
+          "lines": [
+            {
+              "sku": "A4-80G-500",
+              "quantity": 40,
+              "unit_price": {
+                "amount": 15000,
+                "currency": "SEK"
+              }
+            }
+          ],
+          "total": {
+            "amount": 600000,
+            "currency": "SEK"
+          },
+          "payment": {
+            "method": "invoice",
+            "days": 30
+          },
+          "deliver_to": {
+            "line1": "Storgatan 1",
+            "city": "Stockholm",
+            "country": "SE"
+          }
+        },
+        "expires_at": "2026-11-15T00:20:00Z",
+        "user_approval_required": false
+      },
+      "confirm": {
+        "approved_by": "standing_permission"
+      },
+      "approval": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLWFwcHJvdmFsK2p3dCIsImtpZCI6ImFwcHJvdmFscy0yMDI2LTExIn0.eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImF1ZCI6Imh0dHBzOi8vYXV0aC5zaG9wLmV4YW1wbGUiLCJvcGVyYXRpb25faWQiOiJvcmRfOEtxMiIsInJldmlzaW9uIjoxLCJ0ZXJtc19oYXNoIjoiZU1tdy02SUVNaDNRalcxU2pZRlZtSnR6UHRZdk1vNE9wLWljQ0tEZXI4NCIsImFwcHJvdmVkX2J5Ijoic3RhbmRpbmdfcGVybWlzc2lvbiIsImlucHV0X3R5cGUiOiJub25lIiwiYXBwcm92ZWRfYXQiOiIyMDI2LTExLTE0VDIzOjU5OjMwLjAwMFoiLCJpYXQiOjE3OTQ3MDA3NzAsImV4cCI6MTc5NDcwMTA3MCwianRpIjoiYXByX3VzZWRfb25jZSJ9.NGaB4APrWKql6qCccHAgGMoKHi5yKceUtd6UVnY6SVzWlMMnO3j7u_CS7-svJoEkZVHCb7aEwBPv0chglGwSQw"
+    }
+  ],
+  "receipts": [
+    {
+      "name": "the company signed what it did",
+      "expect": "ok",
+      "operation": {
+        "operation_id": "ord_8Kq2",
+        "revision": 1,
+        "state": "succeeded",
+        "result": {
+          "summary": "Order placed. Invoice 2026-1187 follows.",
+          "data": {
+            "order_number": "SO-44817",
+            "invoice_number": "2026-1187"
+          }
+        }
+      },
+      "terms_hash": "eMmw-6IEMh3QjW1SjYFVmJtzPtYvMo4Op-icCKDer84",
+      "approval": {
+        "iss": "https://approvals.example.net",
+        "jti": "apr_used_once"
+      },
+      "result_hash": "UKIqMCjNOA_6rGq9cYd3NL1dIHPqQRMM6fn-4FNV38I",
+      "receipt": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLXJlY2VpcHQrand0Iiwia2lkIjoic2hvcC1yZWNlaXB0cy0xIn0.eyJpc3MiOiJodHRwczovL2F1dGguc2hvcC5leGFtcGxlIiwiaWF0IjoxNzk0NzAwODAwLCJvcGVyYXRpb25faWQiOiJvcmRfOEtxMiIsInJldmlzaW9uIjoxLCJ0ZXJtc19oYXNoIjoiZU1tdy02SUVNaDNRalcxU2pZRlZtSnR6UHRZdk1vNE9wLWljQ0tEZXI4NCIsInN0YXRlIjoic3VjY2VlZGVkIiwicmVzdWx0X2hhc2giOiJVS0lxTUNqTk9BXzZyR3E5Y1lkM05MMWRJSFBxUVJNTTZmbi00Rk5WMzhJIiwiY29uZmlybWF0aW9uIjp7InJldmlzaW9uIjoxLCJhcHByb3ZlZF9ieSI6InN0YW5kaW5nX3Blcm1pc3Npb24iLCJjb25maXJtZWRfYXQiOiIyMDI2LTExLTE1VDAwOjAwOjAwWiJ9LCJhcHByb3ZhbCI6eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImp0aSI6ImFwcl91c2VkX29uY2UifX0.nI-ITY9gSoa32Q6otrB_10tBlQZkN7Q4IAXv2lG6hTk318Km-WQbkSmsfjsdVVjFaY3N2_U9gEE94OrQVa53kg"
+    },
+    {
+      "name": "the reported result differs from the signed one",
+      "expect": "result_mismatch",
+      "operation": {
+        "operation_id": "ord_8Kq2",
+        "revision": 1,
+        "state": "succeeded",
+        "result": {
+          "summary": "Order placed.",
+          "data": {
+            "order_number": "SO-44817",
+            "invoice_number": "2026-1187"
+          }
+        }
+      },
+      "terms_hash": "eMmw-6IEMh3QjW1SjYFVmJtzPtYvMo4Op-icCKDer84",
+      "approval": {
+        "iss": "https://approvals.example.net",
+        "jti": "apr_used_once"
+      },
+      "receipt": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLXJlY2VpcHQrand0Iiwia2lkIjoic2hvcC1yZWNlaXB0cy0xIn0.eyJpc3MiOiJodHRwczovL2F1dGguc2hvcC5leGFtcGxlIiwiaWF0IjoxNzk0NzAwODAwLCJvcGVyYXRpb25faWQiOiJvcmRfOEtxMiIsInJldmlzaW9uIjoxLCJ0ZXJtc19oYXNoIjoiZU1tdy02SUVNaDNRalcxU2pZRlZtSnR6UHRZdk1vNE9wLWljQ0tEZXI4NCIsInN0YXRlIjoic3VjY2VlZGVkIiwicmVzdWx0X2hhc2giOiJVS0lxTUNqTk9BXzZyR3E5Y1lkM05MMWRJSFBxUVJNTTZmbi00Rk5WMzhJIiwiY29uZmlybWF0aW9uIjp7InJldmlzaW9uIjoxLCJhcHByb3ZlZF9ieSI6InN0YW5kaW5nX3Blcm1pc3Npb24iLCJjb25maXJtZWRfYXQiOiIyMDI2LTExLTE1VDAwOjAwOjAwWiJ9LCJhcHByb3ZhbCI6eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImp0aSI6ImFwcl91c2VkX29uY2UifX0.nI-ITY9gSoa32Q6otrB_10tBlQZkN7Q4IAXv2lG6hTk318Km-WQbkSmsfjsdVVjFaY3N2_U9gEE94OrQVa53kg"
+    },
+    {
+      "name": "the receipt names another approval",
+      "expect": "approval_mismatch",
+      "operation": {
+        "operation_id": "ord_8Kq2",
+        "revision": 1,
+        "state": "succeeded",
+        "result": {
+          "summary": "Order placed. Invoice 2026-1187 follows.",
+          "data": {
+            "order_number": "SO-44817",
+            "invoice_number": "2026-1187"
+          }
+        }
+      },
+      "terms_hash": "eMmw-6IEMh3QjW1SjYFVmJtzPtYvMo4Op-icCKDer84",
+      "approval": {
+        "iss": "https://approvals.example.net",
+        "jti": "apr_another"
+      },
+      "receipt": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLXJlY2VpcHQrand0Iiwia2lkIjoic2hvcC1yZWNlaXB0cy0xIn0.eyJpc3MiOiJodHRwczovL2F1dGguc2hvcC5leGFtcGxlIiwiaWF0IjoxNzk0NzAwODAwLCJvcGVyYXRpb25faWQiOiJvcmRfOEtxMiIsInJldmlzaW9uIjoxLCJ0ZXJtc19oYXNoIjoiZU1tdy02SUVNaDNRalcxU2pZRlZtSnR6UHRZdk1vNE9wLWljQ0tEZXI4NCIsInN0YXRlIjoic3VjY2VlZGVkIiwicmVzdWx0X2hhc2giOiJVS0lxTUNqTk9BXzZyR3E5Y1lkM05MMWRJSFBxUVJNTTZmbi00Rk5WMzhJIiwiY29uZmlybWF0aW9uIjp7InJldmlzaW9uIjoxLCJhcHByb3ZlZF9ieSI6InN0YW5kaW5nX3Blcm1pc3Npb24iLCJjb25maXJtZWRfYXQiOiIyMDI2LTExLTE1VDAwOjAwOjAwWiJ9LCJhcHByb3ZhbCI6eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImp0aSI6ImFwcl91c2VkX29uY2UifX0.nI-ITY9gSoa32Q6otrB_10tBlQZkN7Q4IAXv2lG6hTk318Km-WQbkSmsfjsdVVjFaY3N2_U9gEE94OrQVa53kg"
+    },
+    {
+      "name": "signed by a key the company does not publish",
+      "expect": "bad_signature",
+      "operation": {
+        "operation_id": "ord_8Kq2",
+        "revision": 1,
+        "state": "succeeded",
+        "result": {
+          "summary": "Order placed. Invoice 2026-1187 follows.",
+          "data": {
+            "order_number": "SO-44817",
+            "invoice_number": "2026-1187"
+          }
+        }
+      },
+      "terms_hash": "eMmw-6IEMh3QjW1SjYFVmJtzPtYvMo4Op-icCKDer84",
+      "approval": {
+        "iss": "https://approvals.example.net",
+        "jti": "apr_used_once"
+      },
+      "receipt": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLXJlY2VpcHQrand0Iiwia2lkIjoic2hvcC1yZWNlaXB0cy0xIn0.eyJpc3MiOiJodHRwczovL2F1dGguc2hvcC5leGFtcGxlIiwiaWF0IjoxNzk0NzAwODAwLCJvcGVyYXRpb25faWQiOiJvcmRfOEtxMiIsInJldmlzaW9uIjoxLCJ0ZXJtc19oYXNoIjoiZU1tdy02SUVNaDNRalcxU2pZRlZtSnR6UHRZdk1vNE9wLWljQ0tEZXI4NCIsInN0YXRlIjoic3VjY2VlZGVkIiwicmVzdWx0X2hhc2giOiJVS0lxTUNqTk9BXzZyR3E5Y1lkM05MMWRJSFBxUVJNTTZmbi00Rk5WMzhJIiwiY29uZmlybWF0aW9uIjp7InJldmlzaW9uIjoxLCJhcHByb3ZlZF9ieSI6InN0YW5kaW5nX3Blcm1pc3Npb24iLCJjb25maXJtZWRfYXQiOiIyMDI2LTExLTE1VDAwOjAwOjAwWiJ9LCJhcHByb3ZhbCI6eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImp0aSI6ImFwcl91c2VkX29uY2UifX0.ewZTfhZZyBGckHKZ_bDOjHxrcZQar-KJdmVi3PkncnJWNc6X-JgRbPBF-2Z7z8f72Ra2oEhQoynpn--W8jc6RA"
+    }
+  ]
+}

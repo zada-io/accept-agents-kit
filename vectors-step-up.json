@@ -1,0 +1,277 @@
+{
+ "description": "Step-up approval (docs/pap-signed-approval.md section 11), 13 Nov 2026. requests: check each with papVerifyApprovalRequest(request, { service, company, now }) and compare the error code with expect. answers: papVerifyStepUpAnswer(answer, { requestId: request_id, termsHash: terms_hash, now }). agent_requests: as in vectors-v2.json, with service.jwks.",
+ "now": 1794700800,
+ "service": {
+  "issuer": "https://approvals.example.net",
+  "jwks": {
+   "keys": [
+    {
+     "kty": "EC",
+     "crv": "P-256",
+     "x": "93b_I2qFLyMWhyipQiSRDMCJqE44Gw9jUucGU8bZbl0",
+     "y": "6Pyqm3vgWnLcdrRFF0TmE0HDmp4O-zp9fNx6RlB93Dk",
+     "kid": "approvals-2026-11",
+     "use": "sig",
+     "alg": "ES256"
+    }
+   ]
+  }
+ },
+ "company": {
+  "domain": "telco.example",
+  "issuer": "https://auth.telco.example",
+  "keys": [
+   {
+    "kty": "EC",
+    "crv": "P-256",
+    "x": "P1Nspw-aKpKfHvwjFObAxau14EiUTK48biUGwDWUfkU",
+    "y": "msb_bkrNv_cTGYhbYgE6CjIxA3bfnIIxbcoH3c6LIDA",
+    "kid": "telco-receipts-1",
+    "use": "sig",
+    "alg": "ES256"
+   }
+  ],
+  "audience": "https://auth.telco.example",
+  "accepted_services": [
+   "https://approvals.example.net"
+  ]
+ },
+ "requests": [
+  {
+   "name": "a good request",
+   "expect": "ok",
+   "request": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtYXBwcm92YWwtcmVxdWVzdCtqd3QiLCJraWQiOiJ0ZWxjby1yZWNlaXB0cy0xIn0.eyJpc3MiOiJodHRwczovL2F1dGgudGVsY28uZXhhbXBsZSIsImF1ZCI6Imh0dHBzOi8vYXBwcm92YWxzLmV4YW1wbGUubmV0IiwiZG9tYWluIjoidGVsY28uZXhhbXBsZSIsIm9wZXJhdGlvbiI6eyJvcGVyYXRpb25faWQiOiJhZ3JfNEtxMSIsInJldmlzaW9uIjoxLCJzdGF0ZSI6InByb3Bvc2VkIiwic3VtbWFyeSI6IlNpZ24gdGhlIEJ1c2luZXNzIFBsYW4gYWdyZWVtZW50LCB2ZXJzaW9uIDEuMDogMTIgbW9udGhzIGF0IFVTRCA0OS4wMCBhIG1vbnRoLiIsInRlcm1zIjp7ImFjdGlvbiI6ImFncmVlbWVudC5zaWduIiwiYWdyZWVtZW50Ijp7ImlkIjoiYnVzaW5lc3MtMTJtIiwidmVyc2lvbiI6IjEuMCIsInRleHRfc2hhMjU2IjoiSW5zcUZ3UW9pRWRmMFI3X1FiS2FRQ0VHTzFRME1NZVNoVVpJOUIxSzFZWSJ9LCJtb250aGx5X3ByaWNlIjp7ImFtb3VudCI6IjQ5LjAwIiwiY3VycmVuY3kiOiJVU0QifX0sImV4cGlyZXNfYXQiOiIyMDI2LTExLTE1VDAwOjIwOjAwWiIsInVzZXJfYXBwcm92YWxfcmVxdWlyZWQiOnRydWV9LCJ0ZXJtc19oYXNoIjoiRm5YRmczajRSckhaa0pLVlhla3k1eEVzcDlnSVd4VTdNZEpSMnBIQU0wOCIsImFtb3VudCI6NDkwMCwiY3VycmVuY3kiOiJVU0QiLCJzdWIiOiJjdXN0Xzc3IiwiaWF0IjoxNzk0NzAwNzkwLCJleHAiOjE3OTQ3MDEzOTAsImp0aSI6InN0ZXB1cC12ZWN0b3ItcmVxdWVzdC0wMDEifQ.wXxUK5REHMTBtto9v-sZm9vNcr2Gq76USv_5ZBgKIIqXCnFTMC7zL_q3pyg4mbzBoTBErXNDpH1Jj-AXKxbVBQ"
+  },
+  {
+   "name": "signed by a key the company does not publish",
+   "expect": "bad_signature",
+   "request": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtYXBwcm92YWwtcmVxdWVzdCtqd3QiLCJraWQiOiJ0ZWxjby1yZWNlaXB0cy0xIn0.eyJpc3MiOiJodHRwczovL2F1dGgudGVsY28uZXhhbXBsZSIsImF1ZCI6Imh0dHBzOi8vYXBwcm92YWxzLmV4YW1wbGUubmV0IiwiZG9tYWluIjoidGVsY28uZXhhbXBsZSIsIm9wZXJhdGlvbiI6eyJvcGVyYXRpb25faWQiOiJhZ3JfNEtxMSIsInJldmlzaW9uIjoxLCJzdGF0ZSI6InByb3Bvc2VkIiwic3VtbWFyeSI6IlNpZ24gdGhlIEJ1c2luZXNzIFBsYW4gYWdyZWVtZW50LCB2ZXJzaW9uIDEuMDogMTIgbW9udGhzIGF0IFVTRCA0OS4wMCBhIG1vbnRoLiIsInRlcm1zIjp7ImFjdGlvbiI6ImFncmVlbWVudC5zaWduIiwiYWdyZWVtZW50Ijp7ImlkIjoiYnVzaW5lc3MtMTJtIiwidmVyc2lvbiI6IjEuMCIsInRleHRfc2hhMjU2IjoiSW5zcUZ3UW9pRWRmMFI3X1FiS2FRQ0VHTzFRME1NZVNoVVpJOUIxSzFZWSJ9LCJtb250aGx5X3ByaWNlIjp7ImFtb3VudCI6IjQ5LjAwIiwiY3VycmVuY3kiOiJVU0QifX0sImV4cGlyZXNfYXQiOiIyMDI2LTExLTE1VDAwOjIwOjAwWiIsInVzZXJfYXBwcm92YWxfcmVxdWlyZWQiOnRydWV9LCJ0ZXJtc19oYXNoIjoiRm5YRmczajRSckhaa0pLVlhla3k1eEVzcDlnSVd4VTdNZEpSMnBIQU0wOCIsImFtb3VudCI6NDkwMCwiY3VycmVuY3kiOiJVU0QiLCJzdWIiOiJjdXN0Xzc3IiwiaWF0IjoxNzk0NzAwNzkwLCJleHAiOjE3OTQ3MDEzOTAsImp0aSI6InN0ZXB1cC12ZWN0b3ItcmVxdWVzdC0wMDIifQ.ii4tq4pBpxjRggyG0baSDRFTXvVjhna2sNFACOWy5L0Yn-GrExmq0oDPacfn8JcldnyKyEawx4PGbftVkhkjyQ"
+  },
+  {
+   "name": "a kid the company does not publish",
+   "expect": "key_not_found",
+   "request": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtYXBwcm92YWwtcmVxdWVzdCtqd3QiLCJraWQiOiJvdGhlci1rZXkifQ.eyJpc3MiOiJodHRwczovL2F1dGgudGVsY28uZXhhbXBsZSIsImF1ZCI6Imh0dHBzOi8vYXBwcm92YWxzLmV4YW1wbGUubmV0IiwiZG9tYWluIjoidGVsY28uZXhhbXBsZSIsIm9wZXJhdGlvbiI6eyJvcGVyYXRpb25faWQiOiJhZ3JfNEtxMSIsInJldmlzaW9uIjoxLCJzdGF0ZSI6InByb3Bvc2VkIiwic3VtbWFyeSI6IlNpZ24gdGhlIEJ1c2luZXNzIFBsYW4gYWdyZWVtZW50LCB2ZXJzaW9uIDEuMDogMTIgbW9udGhzIGF0IFVTRCA0OS4wMCBhIG1vbnRoLiIsInRlcm1zIjp7ImFjdGlvbiI6ImFncmVlbWVudC5zaWduIiwiYWdyZWVtZW50Ijp7ImlkIjoiYnVzaW5lc3MtMTJtIiwidmVyc2lvbiI6IjEuMCIsInRleHRfc2hhMjU2IjoiSW5zcUZ3UW9pRWRmMFI3X1FiS2FRQ0VHTzFRME1NZVNoVVpJOUIxSzFZWSJ9LCJtb250aGx5X3ByaWNlIjp7ImFtb3VudCI6IjQ5LjAwIiwiY3VycmVuY3kiOiJVU0QifX0sImV4cGlyZXNfYXQiOiIyMDI2LTExLTE1VDAwOjIwOjAwWiIsInVzZXJfYXBwcm92YWxfcmVxdWlyZWQiOnRydWV9LCJ0ZXJtc19oYXNoIjoiRm5YRmczajRSckhaa0pLVlhla3k1eEVzcDlnSVd4VTdNZEpSMnBIQU0wOCIsImFtb3VudCI6NDkwMCwiY3VycmVuY3kiOiJVU0QiLCJzdWIiOiJjdXN0Xzc3IiwiaWF0IjoxNzk0NzAwNzkwLCJleHAiOjE3OTQ3MDEzOTAsImp0aSI6InN0ZXB1cC12ZWN0b3ItcmVxdWVzdC0wMDMifQ.8Vv43hmyISWlvAIuavzxq5EvgIeMFc6462OmD8UKyiVFNF-uFGOASzy-MyvHuuf4sUoKJE7pYYPTQdqsHQ_iUQ"
+  },
+  {
+   "name": "for another approval service",
+   "expect": "wrong_audience",
+   "request": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtYXBwcm92YWwtcmVxdWVzdCtqd3QiLCJraWQiOiJ0ZWxjby1yZWNlaXB0cy0xIn0.eyJpc3MiOiJodHRwczovL2F1dGgudGVsY28uZXhhbXBsZSIsImF1ZCI6Imh0dHBzOi8vb3RoZXIuZXhhbXBsZSIsImRvbWFpbiI6InRlbGNvLmV4YW1wbGUiLCJvcGVyYXRpb24iOnsib3BlcmF0aW9uX2lkIjoiYWdyXzRLcTEiLCJyZXZpc2lvbiI6MSwic3RhdGUiOiJwcm9wb3NlZCIsInN1bW1hcnkiOiJTaWduIHRoZSBCdXNpbmVzcyBQbGFuIGFncmVlbWVudCwgdmVyc2lvbiAxLjA6IDEyIG1vbnRocyBhdCBVU0QgNDkuMDAgYSBtb250aC4iLCJ0ZXJtcyI6eyJhY3Rpb24iOiJhZ3JlZW1lbnQuc2lnbiIsImFncmVlbWVudCI6eyJpZCI6ImJ1c2luZXNzLTEybSIsInZlcnNpb24iOiIxLjAiLCJ0ZXh0X3NoYTI1NiI6Ikluc3FGd1FvaUVkZjBSN19RYkthUUNFR08xUTBNTWVTaFVaSTlCMUsxWVkifSwibW9udGhseV9wcmljZSI6eyJhbW91bnQiOiI0OS4wMCIsImN1cnJlbmN5IjoiVVNEIn19LCJleHBpcmVzX2F0IjoiMjAyNi0xMS0xNVQwMDoyMDowMFoiLCJ1c2VyX2FwcHJvdmFsX3JlcXVpcmVkIjp0cnVlfSwidGVybXNfaGFzaCI6IkZuWEZnM2o0UnJIWmtKS1ZYZWt5NXhFc3A5Z0lXeFU3TWRKUjJwSEFNMDgiLCJhbW91bnQiOjQ5MDAsImN1cnJlbmN5IjoiVVNEIiwic3ViIjoiY3VzdF83NyIsImlhdCI6MTc5NDcwMDc5MCwiZXhwIjoxNzk0NzAxMzkwLCJqdGkiOiJzdGVwdXAtdmVjdG9yLXJlcXVlc3QtMDA0In0.8gPZxNEH6FSpYWNdEswV9rbU8xML7Sxj4An42grcCKuEAsz-fs3JrjEEnKCWVLZfkHnjbtmxjrHO9uYH7ZE2HQ"
+  },
+  {
+   "name": "signed as another issuer",
+   "expect": "wrong_company",
+   "request": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtYXBwcm92YWwtcmVxdWVzdCtqd3QiLCJraWQiOiJ0ZWxjby1yZWNlaXB0cy0xIn0.eyJpc3MiOiJodHRwczovL2F1dGguZWxzZXdoZXJlLmV4YW1wbGUiLCJhdWQiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImRvbWFpbiI6InRlbGNvLmV4YW1wbGUiLCJvcGVyYXRpb24iOnsib3BlcmF0aW9uX2lkIjoiYWdyXzRLcTEiLCJyZXZpc2lvbiI6MSwic3RhdGUiOiJwcm9wb3NlZCIsInN1bW1hcnkiOiJTaWduIHRoZSBCdXNpbmVzcyBQbGFuIGFncmVlbWVudCwgdmVyc2lvbiAxLjA6IDEyIG1vbnRocyBhdCBVU0QgNDkuMDAgYSBtb250aC4iLCJ0ZXJtcyI6eyJhY3Rpb24iOiJhZ3JlZW1lbnQuc2lnbiIsImFncmVlbWVudCI6eyJpZCI6ImJ1c2luZXNzLTEybSIsInZlcnNpb24iOiIxLjAiLCJ0ZXh0X3NoYTI1NiI6Ikluc3FGd1FvaUVkZjBSN19RYkthUUNFR08xUTBNTWVTaFVaSTlCMUsxWVkifSwibW9udGhseV9wcmljZSI6eyJhbW91bnQiOiI0OS4wMCIsImN1cnJlbmN5IjoiVVNEIn19LCJleHBpcmVzX2F0IjoiMjAyNi0xMS0xNVQwMDoyMDowMFoiLCJ1c2VyX2FwcHJvdmFsX3JlcXVpcmVkIjp0cnVlfSwidGVybXNfaGFzaCI6IkZuWEZnM2o0UnJIWmtKS1ZYZWt5NXhFc3A5Z0lXeFU3TWRKUjJwSEFNMDgiLCJpYXQiOjE3OTQ3MDA3OTAsImV4cCI6MTc5NDcwMTM5MCwianRpIjoic3RlcHVwLXZlY3Rvci1yZXF1ZXN0LTAwNSJ9.pisqcl2I9AF_78-Ii-btvRXYY7dnLqpiEFQnGV6tVaD06XoV-VRJhyIR_Laab4o-8GulwDNz0Jt6Nr4dDzJcmw"
+  },
+  {
+   "name": "expired",
+   "expect": "expired",
+   "request": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtYXBwcm92YWwtcmVxdWVzdCtqd3QiLCJraWQiOiJ0ZWxjby1yZWNlaXB0cy0xIn0.eyJpc3MiOiJodHRwczovL2F1dGgudGVsY28uZXhhbXBsZSIsImF1ZCI6Imh0dHBzOi8vYXBwcm92YWxzLmV4YW1wbGUubmV0IiwiZG9tYWluIjoidGVsY28uZXhhbXBsZSIsIm9wZXJhdGlvbiI6eyJvcGVyYXRpb25faWQiOiJhZ3JfNEtxMSIsInJldmlzaW9uIjoxLCJzdGF0ZSI6InByb3Bvc2VkIiwic3VtbWFyeSI6IlNpZ24gdGhlIEJ1c2luZXNzIFBsYW4gYWdyZWVtZW50LCB2ZXJzaW9uIDEuMDogMTIgbW9udGhzIGF0IFVTRCA0OS4wMCBhIG1vbnRoLiIsInRlcm1zIjp7ImFjdGlvbiI6ImFncmVlbWVudC5zaWduIiwiYWdyZWVtZW50Ijp7ImlkIjoiYnVzaW5lc3MtMTJtIiwidmVyc2lvbiI6IjEuMCIsInRleHRfc2hhMjU2IjoiSW5zcUZ3UW9pRWRmMFI3X1FiS2FRQ0VHTzFRME1NZVNoVVpJOUIxSzFZWSJ9LCJtb250aGx5X3ByaWNlIjp7ImFtb3VudCI6IjQ5LjAwIiwiY3VycmVuY3kiOiJVU0QifX0sImV4cGlyZXNfYXQiOiIyMDI2LTExLTE1VDAwOjIwOjAwWiIsInVzZXJfYXBwcm92YWxfcmVxdWlyZWQiOnRydWV9LCJ0ZXJtc19oYXNoIjoiRm5YRmczajRSckhaa0pLVlhla3k1eEVzcDlnSVd4VTdNZEpSMnBIQU0wOCIsImlhdCI6MTc5NDY5OTgwMCwiZXhwIjoxNzk0NzAwNzAwLCJqdGkiOiJzdGVwdXAtdmVjdG9yLXJlcXVlc3QtMDA2In0.kJzElXxPK1wSiBeuA98QF5akTpZl0CGtpRK2XvEreM4ie2IBzuqe1FWoUUUT6jNGz5WJwxJIV0ZT0bllTAw92A"
+  },
+  {
+   "name": "lasts longer than 15 minutes",
+   "expect": "lifetime_too_long",
+   "request": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtYXBwcm92YWwtcmVxdWVzdCtqd3QiLCJraWQiOiJ0ZWxjby1yZWNlaXB0cy0xIn0.eyJpc3MiOiJodHRwczovL2F1dGgudGVsY28uZXhhbXBsZSIsImF1ZCI6Imh0dHBzOi8vYXBwcm92YWxzLmV4YW1wbGUubmV0IiwiZG9tYWluIjoidGVsY28uZXhhbXBsZSIsIm9wZXJhdGlvbiI6eyJvcGVyYXRpb25faWQiOiJhZ3JfNEtxMSIsInJldmlzaW9uIjoxLCJzdGF0ZSI6InByb3Bvc2VkIiwic3VtbWFyeSI6IlNpZ24gdGhlIEJ1c2luZXNzIFBsYW4gYWdyZWVtZW50LCB2ZXJzaW9uIDEuMDogMTIgbW9udGhzIGF0IFVTRCA0OS4wMCBhIG1vbnRoLiIsInRlcm1zIjp7ImFjdGlvbiI6ImFncmVlbWVudC5zaWduIiwiYWdyZWVtZW50Ijp7ImlkIjoiYnVzaW5lc3MtMTJtIiwidmVyc2lvbiI6IjEuMCIsInRleHRfc2hhMjU2IjoiSW5zcUZ3UW9pRWRmMFI3X1FiS2FRQ0VHTzFRME1NZVNoVVpJOUIxSzFZWSJ9LCJtb250aGx5X3ByaWNlIjp7ImFtb3VudCI6IjQ5LjAwIiwiY3VycmVuY3kiOiJVU0QifX0sImV4cGlyZXNfYXQiOiIyMDI2LTExLTE1VDAxOjAwOjAwWiIsInVzZXJfYXBwcm92YWxfcmVxdWlyZWQiOnRydWV9LCJ0ZXJtc19oYXNoIjoiRm5YRmczajRSckhaa0pLVlhla3k1eEVzcDlnSVd4VTdNZEpSMnBIQU0wOCIsImlhdCI6MTc5NDcwMDc5MCwiZXhwIjoxNzk0NzAxODAwLCJqdGkiOiJzdGVwdXAtdmVjdG9yLXJlcXVlc3QtMDA3In0.4k9AQVIfnwE0rNsd8CFcFz716lgWI1eWRQJ0ZOYK7Biy7J4kNdqk0vxO8NYk85s9nbXuHF704lOufhe0RvTsbw"
+  },
+  {
+   "name": "lasts beyond the proposal",
+   "expect": "outlives_operation",
+   "request": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtYXBwcm92YWwtcmVxdWVzdCtqd3QiLCJraWQiOiJ0ZWxjby1yZWNlaXB0cy0xIn0.eyJpc3MiOiJodHRwczovL2F1dGgudGVsY28uZXhhbXBsZSIsImF1ZCI6Imh0dHBzOi8vYXBwcm92YWxzLmV4YW1wbGUubmV0IiwiZG9tYWluIjoidGVsY28uZXhhbXBsZSIsIm9wZXJhdGlvbiI6eyJvcGVyYXRpb25faWQiOiJhZ3JfNEtxMSIsInJldmlzaW9uIjoxLCJzdGF0ZSI6InByb3Bvc2VkIiwic3VtbWFyeSI6IlNpZ24gdGhlIEJ1c2luZXNzIFBsYW4gYWdyZWVtZW50LCB2ZXJzaW9uIDEuMDogMTIgbW9udGhzIGF0IFVTRCA0OS4wMCBhIG1vbnRoLiIsInRlcm1zIjp7ImFjdGlvbiI6ImFncmVlbWVudC5zaWduIiwiYWdyZWVtZW50Ijp7ImlkIjoiYnVzaW5lc3MtMTJtIiwidmVyc2lvbiI6IjEuMCIsInRleHRfc2hhMjU2IjoiSW5zcUZ3UW9pRWRmMFI3X1FiS2FRQ0VHTzFRME1NZVNoVVpJOUIxSzFZWSJ9LCJtb250aGx5X3ByaWNlIjp7ImFtb3VudCI6IjQ5LjAwIiwiY3VycmVuY3kiOiJVU0QifX0sImV4cGlyZXNfYXQiOiIyMDI2LTExLTE1VDAwOjAxOjQwWiIsInVzZXJfYXBwcm92YWxfcmVxdWlyZWQiOnRydWV9LCJ0ZXJtc19oYXNoIjoiRm5YRmczajRSckhaa0pLVlhla3k1eEVzcDlnSVd4VTdNZEpSMnBIQU0wOCIsImlhdCI6MTc5NDcwMDc5MCwiZXhwIjoxNzk0NzAxMzkwLCJqdGkiOiJzdGVwdXAtdmVjdG9yLXJlcXVlc3QtMDA4In0.Cn4yb2Te78hCKfECTFE2x-NTNngdREYDsxrzlAreruRrR4V3fBYFNvuym5EVfJQBrN-7Nees0KNlxXgEOqBa8w"
+  },
+  {
+   "name": "a terms fingerprint that is not that of its operation",
+   "expect": "terms_mismatch",
+   "request": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtYXBwcm92YWwtcmVxdWVzdCtqd3QiLCJraWQiOiJ0ZWxjby1yZWNlaXB0cy0xIn0.eyJpc3MiOiJodHRwczovL2F1dGgudGVsY28uZXhhbXBsZSIsImF1ZCI6Imh0dHBzOi8vYXBwcm92YWxzLmV4YW1wbGUubmV0IiwiZG9tYWluIjoidGVsY28uZXhhbXBsZSIsIm9wZXJhdGlvbiI6eyJvcGVyYXRpb25faWQiOiJhZ3JfNEtxMSIsInJldmlzaW9uIjoxLCJzdGF0ZSI6InByb3Bvc2VkIiwic3VtbWFyeSI6IlNpZ24gdGhlIEJ1c2luZXNzIFBsYW4gYWdyZWVtZW50LCB2ZXJzaW9uIDEuMDogMTIgbW9udGhzIGF0IFVTRCA0OS4wMCBhIG1vbnRoLiIsInRlcm1zIjp7ImFjdGlvbiI6ImFncmVlbWVudC5zaWduIiwiYWdyZWVtZW50Ijp7ImlkIjoiYnVzaW5lc3MtMTJtIiwidmVyc2lvbiI6IjEuMCIsInRleHRfc2hhMjU2IjoiSW5zcUZ3UW9pRWRmMFI3X1FiS2FRQ0VHTzFRME1NZVNoVVpJOUIxSzFZWSJ9LCJtb250aGx5X3ByaWNlIjp7ImFtb3VudCI6IjQ5LjAwIiwiY3VycmVuY3kiOiJVU0QifX0sImV4cGlyZXNfYXQiOiIyMDI2LTExLTE1VDAwOjIwOjAwWiIsInVzZXJfYXBwcm92YWxfcmVxdWlyZWQiOnRydWV9LCJ0ZXJtc19oYXNoIjoiLWp0SmhlM21uMFJBT3IyLVZEdGhzYzFpX3VUMDcwTlh5SXM2dzFPb3JrdyIsImlhdCI6MTc5NDcwMDc5MCwiZXhwIjoxNzk0NzAxMzkwLCJqdGkiOiJzdGVwdXAtdmVjdG9yLXJlcXVlc3QtMDA5In0._J6sW3_KvsZeYO3mkhoE0QKY7y2VZxlBDqqgEzvorDzXXwYap5vKdh3ghWonVMgj2SVaq0jmPR2G0UVEky7l2g"
+  },
+  {
+   "name": "an amount without its currency",
+   "expect": "malformed",
+   "request": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtYXBwcm92YWwtcmVxdWVzdCtqd3QiLCJraWQiOiJ0ZWxjby1yZWNlaXB0cy0xIn0.eyJpc3MiOiJodHRwczovL2F1dGgudGVsY28uZXhhbXBsZSIsImF1ZCI6Imh0dHBzOi8vYXBwcm92YWxzLmV4YW1wbGUubmV0IiwiZG9tYWluIjoidGVsY28uZXhhbXBsZSIsIm9wZXJhdGlvbiI6eyJvcGVyYXRpb25faWQiOiJhZ3JfNEtxMSIsInJldmlzaW9uIjoxLCJzdGF0ZSI6InByb3Bvc2VkIiwic3VtbWFyeSI6IlNpZ24gdGhlIEJ1c2luZXNzIFBsYW4gYWdyZWVtZW50LCB2ZXJzaW9uIDEuMDogMTIgbW9udGhzIGF0IFVTRCA0OS4wMCBhIG1vbnRoLiIsInRlcm1zIjp7ImFjdGlvbiI6ImFncmVlbWVudC5zaWduIiwiYWdyZWVtZW50Ijp7ImlkIjoiYnVzaW5lc3MtMTJtIiwidmVyc2lvbiI6IjEuMCIsInRleHRfc2hhMjU2IjoiSW5zcUZ3UW9pRWRmMFI3X1FiS2FRQ0VHTzFRME1NZVNoVVpJOUIxSzFZWSJ9LCJtb250aGx5X3ByaWNlIjp7ImFtb3VudCI6IjQ5LjAwIiwiY3VycmVuY3kiOiJVU0QifX0sImV4cGlyZXNfYXQiOiIyMDI2LTExLTE1VDAwOjIwOjAwWiIsInVzZXJfYXBwcm92YWxfcmVxdWlyZWQiOnRydWV9LCJ0ZXJtc19oYXNoIjoiRm5YRmczajRSckhaa0pLVlhla3k1eEVzcDlnSVd4VTdNZEpSMnBIQU0wOCIsImlhdCI6MTc5NDcwMDc5MCwiZXhwIjoxNzk0NzAxMzkwLCJqdGkiOiJzdGVwdXAtdmVjdG9yLXJlcXVlc3QtMDEwIiwiYW1vdW50Ijo0OTAwfQ.-87d_gh984-wzBnTduNGOI2UYQedRQGbRs0rNyq8BfwpyUPlOzUu0tX3WKW6j3qrDXWQ1L3zLGQwt6uV_R82sw"
+  },
+  {
+   "name": "an id too short to be unguessable",
+   "expect": "malformed",
+   "request": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtYXBwcm92YWwtcmVxdWVzdCtqd3QiLCJraWQiOiJ0ZWxjby1yZWNlaXB0cy0xIn0.eyJpc3MiOiJodHRwczovL2F1dGgudGVsY28uZXhhbXBsZSIsImF1ZCI6Imh0dHBzOi8vYXBwcm92YWxzLmV4YW1wbGUubmV0IiwiZG9tYWluIjoidGVsY28uZXhhbXBsZSIsIm9wZXJhdGlvbiI6eyJvcGVyYXRpb25faWQiOiJhZ3JfNEtxMSIsInJldmlzaW9uIjoxLCJzdGF0ZSI6InByb3Bvc2VkIiwic3VtbWFyeSI6IlNpZ24gdGhlIEJ1c2luZXNzIFBsYW4gYWdyZWVtZW50LCB2ZXJzaW9uIDEuMDogMTIgbW9udGhzIGF0IFVTRCA0OS4wMCBhIG1vbnRoLiIsInRlcm1zIjp7ImFjdGlvbiI6ImFncmVlbWVudC5zaWduIiwiYWdyZWVtZW50Ijp7ImlkIjoiYnVzaW5lc3MtMTJtIiwidmVyc2lvbiI6IjEuMCIsInRleHRfc2hhMjU2IjoiSW5zcUZ3UW9pRWRmMFI3X1FiS2FRQ0VHTzFRME1NZVNoVVpJOUIxSzFZWSJ9LCJtb250aGx5X3ByaWNlIjp7ImFtb3VudCI6IjQ5LjAwIiwiY3VycmVuY3kiOiJVU0QifX0sImV4cGlyZXNfYXQiOiIyMDI2LTExLTE1VDAwOjIwOjAwWiIsInVzZXJfYXBwcm92YWxfcmVxdWlyZWQiOnRydWV9LCJ0ZXJtc19oYXNoIjoiRm5YRmczajRSckhaa0pLVlhla3k1eEVzcDlnSVd4VTdNZEpSMnBIQU0wOCIsImlhdCI6MTc5NDcwMDc5MCwiZXhwIjoxNzk0NzAxMzkwLCJqdGkiOiJhYmMifQ.5yN2PRpfb-4IKX0ECiuHgCBLoSllAMW2Q6RYVVkgGWJ-de96o3rIF9sYQD5CLdjuYvExa4jiSaA5nb2xKXEjow"
+  }
+ ],
+ "answers": [
+  {
+   "name": "approve",
+   "expect": "ok",
+   "answer": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtc3RlcC11cC1hbnN3ZXIrand0IiwiandrIjp7Imt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiZU5tdnZZbnV0S1R1V1F3X3VVQVc5bTUwY0JQWlBDT0t5UTJwNjNRc2dxTSIsInkiOiI4VXpIZVUtRmFBQ0R0RThVcXZLaVRQNGg2ZXZwdWNQbFRTWXVZd01DZENFIn19.eyJyZXF1ZXN0X2lkIjoiWTRxRzA1aE5oM1FTc1Y0TVFZVG9DMlBaIiwidGVybXNfaGFzaCI6IkZuWEZnM2o0UnJIWmtKS1ZYZWt5NXhFc3A5Z0lXeFU3TWRKUjJwSEFNMDgiLCJkZWNpc2lvbiI6ImFwcHJvdmUiLCJpYXQiOjE3OTQ3MDA3OTV9.n8Cqemh8j6eMURnrEkDyeCshUV8kCM2_vHiZaW8MVYzRoHLn_Om6PwgVbENfbNuRZFbmw2GtMAdKUZ2j7z5lYA",
+   "request_id": "Y4qG05hNh3QSsV4MQYToC2PZ",
+   "terms_hash": "FnXFg3j4RrHZkJKVXeky5xEsp9gIWxU7MdJR2pHAM08",
+   "decision": "approve",
+   "jkt": "CKQxbl-FSd-Fyup8RjYGjWd6JSD5KIHv68fB4mw4pdo"
+  },
+  {
+   "name": "decline",
+   "expect": "ok",
+   "answer": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtc3RlcC11cC1hbnN3ZXIrand0IiwiandrIjp7Imt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiZU5tdnZZbnV0S1R1V1F3X3VVQVc5bTUwY0JQWlBDT0t5UTJwNjNRc2dxTSIsInkiOiI4VXpIZVUtRmFBQ0R0RThVcXZLaVRQNGg2ZXZwdWNQbFRTWXVZd01DZENFIn19.eyJyZXF1ZXN0X2lkIjoiWTRxRzA1aE5oM1FTc1Y0TVFZVG9DMlBaIiwidGVybXNfaGFzaCI6IkZuWEZnM2o0UnJIWmtKS1ZYZWt5NXhFc3A5Z0lXeFU3TWRKUjJwSEFNMDgiLCJkZWNpc2lvbiI6ImRlY2xpbmUiLCJpYXQiOjE3OTQ3MDA3OTV9.CvqflUhZRx5x7r_tCQSuJU2diWTZbFQNBiLob3vScPohkwZOomeDo9SFQ2N_5s6MfaKucd_1cP0E7o4F2iIUaQ",
+   "request_id": "Y4qG05hNh3QSsV4MQYToC2PZ",
+   "terms_hash": "FnXFg3j4RrHZkJKVXeky5xEsp9gIWxU7MdJR2pHAM08",
+   "decision": "decline"
+  },
+  {
+   "name": "given to other terms",
+   "expect": "terms_mismatch",
+   "answer": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtc3RlcC11cC1hbnN3ZXIrand0IiwiandrIjp7Imt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiZU5tdnZZbnV0S1R1V1F3X3VVQVc5bTUwY0JQWlBDT0t5UTJwNjNRc2dxTSIsInkiOiI4VXpIZVUtRmFBQ0R0RThVcXZLaVRQNGg2ZXZwdWNQbFRTWXVZd01DZENFIn19.eyJyZXF1ZXN0X2lkIjoiWTRxRzA1aE5oM1FTc1Y0TVFZVG9DMlBaIiwidGVybXNfaGFzaCI6Inh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHgiLCJkZWNpc2lvbiI6ImFwcHJvdmUiLCJpYXQiOjE3OTQ3MDA3OTV9.U6Kwzsbm4KNHgbeRa_XpIAC-13tJGXOe7flnZP0Le_okR3eRBePRvtYozWTr0QXjBsYSkiXT6jTd4Tfn3eJAEg",
+   "request_id": "Y4qG05hNh3QSsV4MQYToC2PZ",
+   "terms_hash": "FnXFg3j4RrHZkJKVXeky5xEsp9gIWxU7MdJR2pHAM08"
+  },
+  {
+   "name": "for another request",
+   "expect": "operation_mismatch",
+   "answer": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtc3RlcC11cC1hbnN3ZXIrand0IiwiandrIjp7Imt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiZU5tdnZZbnV0S1R1V1F3X3VVQVc5bTUwY0JQWlBDT0t5UTJwNjNRc2dxTSIsInkiOiI4VXpIZVUtRmFBQ0R0RThVcXZLaVRQNGg2ZXZwdWNQbFRTWXVZd01DZENFIn19.eyJyZXF1ZXN0X2lkIjoiYW5vdGhlci1yZXF1ZXN0LWlkLTAwMDAwMCIsInRlcm1zX2hhc2giOiJGblhGZzNqNFJySFprSktWWGVreTV4RXNwOWdJV3hVN01kSlIycEhBTTA4IiwiZGVjaXNpb24iOiJhcHByb3ZlIiwiaWF0IjoxNzk0NzAwNzk1fQ.qjieeNWwNynDuOrBhy8fRrGCPvNsSFInSe__SkNZj4_yd746cJ96-vTFXhPxCEd8YwxqhOr6h8unPiAYbyiKDw",
+   "request_id": "Y4qG05hNh3QSsV4MQYToC2PZ",
+   "terms_hash": "FnXFg3j4RrHZkJKVXeky5xEsp9gIWxU7MdJR2pHAM08"
+  },
+  {
+   "name": "signed long before",
+   "expect": "expired",
+   "answer": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtc3RlcC11cC1hbnN3ZXIrand0IiwiandrIjp7Imt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiZU5tdnZZbnV0S1R1V1F3X3VVQVc5bTUwY0JQWlBDT0t5UTJwNjNRc2dxTSIsInkiOiI4VXpIZVUtRmFBQ0R0RThVcXZLaVRQNGg2ZXZwdWNQbFRTWXVZd01DZENFIn19.eyJyZXF1ZXN0X2lkIjoiWTRxRzA1aE5oM1FTc1Y0TVFZVG9DMlBaIiwidGVybXNfaGFzaCI6IkZuWEZnM2o0UnJIWmtKS1ZYZWt5NXhFc3A5Z0lXeFU3TWRKUjJwSEFNMDgiLCJkZWNpc2lvbiI6ImFwcHJvdmUiLCJpYXQiOjE3OTQ2OTcyMDB9.iU0AoawRMzZ0SJrd1XfULuyV98DJGTx45apxISHLYAmc__CjfiqChCGfAQfNdmUxQx3WrWRZO93gKevRUgXFlQ",
+   "request_id": "Y4qG05hNh3QSsV4MQYToC2PZ",
+   "terms_hash": "FnXFg3j4RrHZkJKVXeky5xEsp9gIWxU7MdJR2pHAM08"
+  }
+ ],
+ "agent_requests": [
+  {
+   "name": "the same step-up approval at a company that needs a document-verified person: refused with identity_too_weak (a browser key is self/software); a refusal does not use the approval up",
+   "expect": "identity_too_weak",
+   "operation": {
+    "operation_id": "agr_4Kq1",
+    "revision": 1,
+    "state": "proposed",
+    "summary": "Sign the Business Plan agreement, version 1.0: 12 months at USD 49.00 a month.",
+    "terms": {
+     "action": "agreement.sign",
+     "agreement": {
+      "id": "business-12m",
+      "version": "1.0",
+      "text_sha256": "InsqFwQoiEdf0R7_QbKaQCEGO1Q0MMeShUZI9B1K1YY"
+     },
+     "monthly_price": {
+      "amount": "49.00",
+      "currency": "USD"
+     }
+    },
+    "expires_at": "2026-11-15T00:20:00Z",
+    "user_approval_required": true
+   },
+   "confirm_body": {
+    "revision": 1,
+    "approved_by": "user",
+    "extensions": {
+     "zada.io/signed-approval": {
+      "approval": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLWFwcHJvdmFsK2p3dCIsImtpZCI6ImFwcHJvdmFscy0yMDI2LTExIn0.eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImF1ZCI6Imh0dHBzOi8vYXV0aC50ZWxjby5leGFtcGxlIiwic3ViIjoiY3VzdF83NyIsIm9wZXJhdGlvbl9pZCI6ImFncl80S3ExIiwicmV2aXNpb24iOjEsInRlcm1zX2hhc2giOiJGblhGZzNqNFJySFprSktWWGVreTV4RXNwOWdJV3hVN01kSlIycEhBTTA4IiwiYXBwcm92ZWRfYnkiOiJ1c2VyIiwiaWRlbnRpdHlfc291cmNlIjoibm9uZSIsImFzc3VyYW5jZV9sZXZlbCI6InNlbGYvc29mdHdhcmUiLCJzaWduYXR1cmVfdHlwZSI6ImRldmljZV9rZXkiLCJhbW91bnQiOjQ5MDAsImN1cnJlbmN5IjoiVVNEIiwiYW1vdW50X3N0YXRlZF9ieSI6ImNvbXBhbnkiLCJhcHByb3ZhbF9yZXF1ZXN0Ijoic3RlcHVwLXZlY3Rvci1yZXF1ZXN0LTAwMSIsImlucHV0X3R5cGUiOiJzb2Z0d2FyZV9rZXkiLCJhcHByb3ZlZF9hdCI6IjIwMjYtMTEtMTRUMjM6NTk6NTVaIiwiaWF0IjoxNzk0NzAwNzk3LCJleHAiOjE3OTQ3MDEwOTcsImp0aSI6ImFwcl9zdGVwdXBfdmVjdG9yXzEifQ.jce6Sry5qV5yjdgCcG_fQXYtul1EjrMZ2dDGHOE9aAUP8OO8bglhk9vhrXwjls-VIqz-rf4sNrEqCdTRtp8E4g"
+     }
+    }
+   },
+   "options": {
+    "sub": "cust_77",
+    "expectAmount": {
+     "amount": 4900,
+     "currency": "USD"
+    },
+    "minAssurance": {
+     "person": "document"
+    }
+   }
+  },
+  {
+   "name": "the same step-up approval at a company that needs a hardware key: refused with identity_too_weak",
+   "expect": "identity_too_weak",
+   "operation": {
+    "operation_id": "agr_4Kq1",
+    "revision": 1,
+    "state": "proposed",
+    "summary": "Sign the Business Plan agreement, version 1.0: 12 months at USD 49.00 a month.",
+    "terms": {
+     "action": "agreement.sign",
+     "agreement": {
+      "id": "business-12m",
+      "version": "1.0",
+      "text_sha256": "InsqFwQoiEdf0R7_QbKaQCEGO1Q0MMeShUZI9B1K1YY"
+     },
+     "monthly_price": {
+      "amount": "49.00",
+      "currency": "USD"
+     }
+    },
+    "expires_at": "2026-11-15T00:20:00Z",
+    "user_approval_required": true
+   },
+   "confirm_body": {
+    "revision": 1,
+    "approved_by": "user",
+    "extensions": {
+     "zada.io/signed-approval": {
+      "approval": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLWFwcHJvdmFsK2p3dCIsImtpZCI6ImFwcHJvdmFscy0yMDI2LTExIn0.eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImF1ZCI6Imh0dHBzOi8vYXV0aC50ZWxjby5leGFtcGxlIiwic3ViIjoiY3VzdF83NyIsIm9wZXJhdGlvbl9pZCI6ImFncl80S3ExIiwicmV2aXNpb24iOjEsInRlcm1zX2hhc2giOiJGblhGZzNqNFJySFprSktWWGVreTV4RXNwOWdJV3hVN01kSlIycEhBTTA4IiwiYXBwcm92ZWRfYnkiOiJ1c2VyIiwiaWRlbnRpdHlfc291cmNlIjoibm9uZSIsImFzc3VyYW5jZV9sZXZlbCI6InNlbGYvc29mdHdhcmUiLCJzaWduYXR1cmVfdHlwZSI6ImRldmljZV9rZXkiLCJhbW91bnQiOjQ5MDAsImN1cnJlbmN5IjoiVVNEIiwiYW1vdW50X3N0YXRlZF9ieSI6ImNvbXBhbnkiLCJhcHByb3ZhbF9yZXF1ZXN0Ijoic3RlcHVwLXZlY3Rvci1yZXF1ZXN0LTAwMSIsImlucHV0X3R5cGUiOiJzb2Z0d2FyZV9rZXkiLCJhcHByb3ZlZF9hdCI6IjIwMjYtMTEtMTRUMjM6NTk6NTVaIiwiaWF0IjoxNzk0NzAwNzk3LCJleHAiOjE3OTQ3MDEwOTcsImp0aSI6ImFwcl9zdGVwdXBfdmVjdG9yXzEifQ.jce6Sry5qV5yjdgCcG_fQXYtul1EjrMZ2dDGHOE9aAUP8OO8bglhk9vhrXwjls-VIqz-rf4sNrEqCdTRtp8E4g"
+     }
+    }
+   },
+   "options": {
+    "sub": "cust_77",
+    "expectAmount": {
+     "amount": 4900,
+     "currency": "USD"
+    },
+    "minAssurance": {
+     "key": "hardware"
+    }
+   }
+  },
+  {
+   "name": "a step-up approval: the person, the amount the company stated, the request it answers, and no agent",
+   "expect": "ok",
+   "operation": {
+    "operation_id": "agr_4Kq1",
+    "revision": 1,
+    "state": "proposed",
+    "summary": "Sign the Business Plan agreement, version 1.0: 12 months at USD 49.00 a month.",
+    "terms": {
+     "action": "agreement.sign",
+     "agreement": {
+      "id": "business-12m",
+      "version": "1.0",
+      "text_sha256": "InsqFwQoiEdf0R7_QbKaQCEGO1Q0MMeShUZI9B1K1YY"
+     },
+     "monthly_price": {
+      "amount": "49.00",
+      "currency": "USD"
+     }
+    },
+    "expires_at": "2026-11-15T00:20:00Z",
+    "user_approval_required": true
+   },
+   "confirm_body": {
+    "revision": 1,
+    "approved_by": "user",
+    "extensions": {
+     "zada.io/signed-approval": {
+      "approval": "eyJhbGciOiJFUzI1NiIsInR5cCI6InphZGEtb3BlcmF0aW9uLWFwcHJvdmFsK2p3dCIsImtpZCI6ImFwcHJvdmFscy0yMDI2LTExIn0.eyJpc3MiOiJodHRwczovL2FwcHJvdmFscy5leGFtcGxlLm5ldCIsImF1ZCI6Imh0dHBzOi8vYXV0aC50ZWxjby5leGFtcGxlIiwic3ViIjoiY3VzdF83NyIsIm9wZXJhdGlvbl9pZCI6ImFncl80S3ExIiwicmV2aXNpb24iOjEsInRlcm1zX2hhc2giOiJGblhGZzNqNFJySFprSktWWGVreTV4RXNwOWdJV3hVN01kSlIycEhBTTA4IiwiYXBwcm92ZWRfYnkiOiJ1c2VyIiwiaWRlbnRpdHlfc291cmNlIjoibm9uZSIsImFzc3VyYW5jZV9sZXZlbCI6InNlbGYvc29mdHdhcmUiLCJzaWduYXR1cmVfdHlwZSI6ImRldmljZV9rZXkiLCJhbW91bnQiOjQ5MDAsImN1cnJlbmN5IjoiVVNEIiwiYW1vdW50X3N0YXRlZF9ieSI6ImNvbXBhbnkiLCJhcHByb3ZhbF9yZXF1ZXN0Ijoic3RlcHVwLXZlY3Rvci1yZXF1ZXN0LTAwMSIsImlucHV0X3R5cGUiOiJzb2Z0d2FyZV9rZXkiLCJhcHByb3ZlZF9hdCI6IjIwMjYtMTEtMTRUMjM6NTk6NTVaIiwiaWF0IjoxNzk0NzAwNzk3LCJleHAiOjE3OTQ3MDEwOTcsImp0aSI6ImFwcl9zdGVwdXBfdmVjdG9yXzEifQ.jce6Sry5qV5yjdgCcG_fQXYtul1EjrMZ2dDGHOE9aAUP8OO8bglhk9vhrXwjls-VIqz-rf4sNrEqCdTRtp8E4g"
+     }
+    }
+   },
+   "options": {
+    "sub": "cust_77",
+    "expectAmount": {
+     "amount": 4900,
+     "currency": "USD"
+    }
+   },
+   "result": {
+    "agent": null,
+    "principal": {
+     "approved_by": "user",
+     "input_type": "software_key",
+     "assurance_level": "self/software"
+    },
+    "intent": {
+     "amount": 4900,
+     "amount_stated_by": "company",
+     "approval_request": "stepup-vector-request-001"
+    }
+   }
+  }
+ ]
+}
