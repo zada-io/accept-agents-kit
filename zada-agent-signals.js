@@ -1,4 +1,4 @@
-// GENERATED from ZADA's source (encoding, jose, identity, pap, pap-stepup, x509, sdjwt, taxonomy-data, taxonomy, ucp, vi, httpsig, x401, agent-signals) by scripts/build-shop-kit.js — do not edit here.
+// GENERATED from ZADA's source (encoding, jose, identity, pap, pap-stepup, x509, sdjwt, taxonomy-data, taxonomy, ucp, vi, httpsig, x401, principal, approval-presentation, agent-signals) by scripts/build-shop-kit.js — do not edit here.
 // zada-signed-approval.js plus agentSignalCheckers: one answer from verifyAgentRequest for a request that also carries a
 // Web Bot Auth signature, an x401 proof or an AP2 / Verifiable Intent mandate. WebCrypto only, zero dependencies.
 // ---- encoding.js
@@ -359,6 +359,7 @@ export function papAgentClaimsProblem(c) {
   if (c.agent !== undefined && !papPlain(c.agent, 200)) return 'agent must be the agent id, 1 to 200 printable characters'
   if (c.agent_attestation !== undefined && papAgentAttestationProblem(c.agent_attestation)) return papAgentAttestationProblem(c.agent_attestation)
   if (c.principal !== undefined && !(typeof c.principal === 'string' && PAP_PRINCIPAL_RE.test(c.principal))) return 'principal must be zp1: and 43 base64url characters'
+  if (c.user_authorization_hash !== undefined && !(typeof c.user_authorization_hash === 'string' && /^[A-Za-z0-9_-]{43}$/.test(c.user_authorization_hash))) return 'user_authorization_hash must be a SHA-256 in base64url' // 18 Nov 2026
   const money = ['amount', 'currency', 'amount_stated_by'].filter((k) => c[k] !== undefined)
   if (c.approval_request !== undefined && !(typeof c.approval_request === 'string' && /^[A-Za-z0-9_-]{22,128}$/.test(c.approval_request))) return 'approval_request must be the id of the company\'s approval request' // step-up (13 Nov 2026)
   if (money.length && money.length !== 3) return 'amount, currency and amount_stated_by come together'
@@ -468,9 +469,10 @@ export function papOperationProblem(op, nowMs = Date.now()) {
 // the approval is and how they signed, echoed from the permission's decision; a company may require a level.
 // `agent`, `agentAttestation`, `principal`, `amount` / `currency` / `amountStatedBy`: the claims of 13 Nov 2026 (see
 // above), each left out when not given.
-export async function papSignApproval({ issuer, kid, privateKey, audience, operation, approvedBy, approver, organisation, sub, jkt, jti, identity, inputType, approvedAt, agent, agentAttestation, principal, amount, currency, amountStatedBy, approvalRequest, now = Math.floor(Date.now() / 1000), seconds = PAP_APPROVAL_SECONDS }) {
+export async function papSignApproval({ issuer, kid, privateKey, audience, operation, approvedBy, approver, organisation, sub, jkt, jti, identity, inputType, approvedAt, agent, agentAttestation, principal, amount, currency, amountStatedBy, approvalRequest, userAuthorizationHash, now = Math.floor(Date.now() / 1000), seconds = PAP_APPROVAL_SECONDS }) {
   const extra = { ...(agent !== undefined ? { agent } : {}), ...(agentAttestation !== undefined ? { agent_attestation: agentAttestation } : {}), ...(principal !== undefined ? { principal } : {}),
-    ...(amount !== undefined || currency !== undefined || amountStatedBy !== undefined ? { amount, currency, amount_stated_by: amountStatedBy } : {}), ...(approvalRequest !== undefined ? { approval_request: approvalRequest } : {}) }
+    ...(amount !== undefined || currency !== undefined || amountStatedBy !== undefined ? { amount, currency, amount_stated_by: amountStatedBy } : {}), ...(approvalRequest !== undefined ? { approval_request: approvalRequest } : {}),
+    ...(userAuthorizationHash !== undefined ? { user_authorization_hash: userAuthorizationHash } : {}) } // SHA-256 of the person's own signed presentation, when it travels beside this approval
   if (papAgentClaimsProblem(extra)) throw papFail('malformed', papAgentClaimsProblem(extra))
   if (!['user', 'standing_permission'].includes(approvedBy)) throw papFail('malformed', 'approved_by must be user or standing_permission')
   if (inputType !== undefined && !PAP_INPUT_TYPES.includes(inputType)) throw papFail('malformed', 'input_type is not one this extension knows')
@@ -658,6 +660,7 @@ export function papCompanyEntryProblems(doc, { servedHost, issuer, service } = {
   if (!Array.isArray(e.accepted_services) || !e.accepted_services.every((x) => typeof x === 'string' && /^https:\/\/[^?#]+$/.test(x))) out.push('accepted_services must be a list of https issuer addresses')
   else if (service && !e.accepted_services.includes(service)) out.push(`accepted_services does not list ${service}`)
   if (!['always', 'user_approval_required', 'never'].includes(e.required_when)) out.push('required_when must be always, user_approval_required or never')
+  if (e.user_signature !== undefined && typeof e.user_signature !== 'boolean') out.push('user_signature must be true or false') // 18 Nov 2026: true = this company asks for the person\'s own device signature beside the approval
   if (e.level === 2) {
     let u = null; try { u = new URL(e.jwks_uri) } catch { /* reported below */ }
     const d = String(org?.domain ?? '').toLowerCase().replace(/^www\./, ''), ih = (() => { try { return new URL(issuer).hostname } catch { return null } })()
@@ -711,14 +714,17 @@ export function papAssuranceMeets(level, min) {
 }
 // What an approval through the approval LINK says (section 11): a key made in a browser, nobody verified the person.
 export const PAP_STEPUP_ASSURANCE = 'self/software'
-export const PAP_SIGNAL_KINDS = ['approval', 'agent_signature', 'x401', 'mandate']
+// user_signature (18 Nov 2026): the person's own device signature, a key-binding presentation carried beside the
+// approval as `user_authorization` (docs/device-signed-approval.md). Checked by agent-signals.js like the others.
+export const PAP_SIGNAL_KINDS = ['approval', 'agent_signature', 'x401', 'mandate', 'user_signature']
 export const PAP_REQUIRABLE = ['agent', 'principal', 'amount', 'identity', ...PAP_SIGNAL_KINDS]
 const PAP_EVIDENCE_KINDS = PAP_SIGNAL_KINDS.filter((k) => k !== 'approval')
 const papSignalOut = (s) => ({ kind: s.kind, verified: s.verified === true, issuer: s.issuer ?? null, subject: s.subject ?? null, detail: String(s.detail ?? '').slice(0, 300), ...(s.code ? { code: s.code } : {}) })
 export async function verifyAgentRequest(confirmBody, ownOperation, opts = {}) {
   const signals = []
   const refuse = (error, error_description) => ({ ok: false, error, error_description, signals: signals.map(papSignalOut) })
-  const { require = [], expectAmount, minAssurance, seenJti, seenNonce, evidence = {}, checkers = {}, ...check } = opts
+  const { require = [], expectAmount, minAssurance, seenJti, seenNonce, evidence: given = {}, checkers = {}, ...check } = opts
+  let evidence = given
   if (!Array.isArray(require) || require.some((r) => !PAP_REQUIRABLE.includes(r))) return refuse('invalid_request', `require may list only ${PAP_REQUIRABLE.join(', ')}`)
   if (minAssurance !== undefined && papMinAssuranceProblem(minAssurance)) {
     return refuse('invalid_request', `minAssurance must be { person?: ${PERSON_ASSURANCE.join(' | ')}, key?: ${KEY_PROTECTION.join(' | ')} }`)
@@ -726,6 +732,8 @@ export async function verifyAgentRequest(confirmBody, ownOperation, opts = {}) {
   if (!evidence || typeof evidence !== 'object' || Array.isArray(evidence) || Object.keys(evidence).some((k) => !PAP_EVIDENCE_KINDS.includes(k))) return refuse('invalid_request', `evidence may hold only ${PAP_EVIDENCE_KINDS.join(', ')}`)
   const b = confirmBody && typeof confirmBody === 'object' && !Array.isArray(confirmBody) ? confirmBody : {}
   const ext = b.extensions?.[PAP_EXTENSION] ?? b.extensions?.[PAP_EXTENSION_LEGACY] ?? b[PAP_EXTENSION] ?? b[PAP_EXTENSION_LEGACY]
+  // the person's own signature rides in the extension member itself; evidence the company passed for it wins
+  if (ext?.user_authorization !== undefined && evidence.user_signature === undefined) evidence = { ...evidence, user_signature: ext.user_authorization }
   const hasApproval = typeof ext?.approval === 'string', needApproval = !require.some((r) => PAP_SIGNAL_KINDS.includes(r)) || require.includes('approval')
   if (!hasApproval && needApproval) return refuse('extension_required', 'the request carries no signed approval')
   if (b.operation_id !== undefined && b.operation_id !== ownOperation?.operation_id) return refuse('operation_mismatch', 'the request confirms another operation')
@@ -1937,6 +1945,313 @@ export async function x401VerifyRetry(msg, { delegation, approval, seenNonce, no
   return r
 }
 
+// ---- principal.js
+// The principal credential (L1, ADR-0017 Addendum A / A.1 / A.2): who stands behind a permission. zada-issuer signs
+// an Agent_Principal credential (header typ sd+jwt, the Verifiable Intent L1) under a ZADA-CA leaf, bound (cnf.jwk) to
+// the holder's own app key. The holder presents it with NO optional disclosures (tier and scheme are always visible),
+// and signs its hash (principal_sd_hash) inside holder_authorization. The ZADA service carries it in the mandate as claim
+// `principal`, and puts the L1's signed status-list token into each pack, so a verifier can check offline that the L1
+// was valid when the action happened.
+
+
+
+
+
+
+export const PRINCIPAL_VCT = 'Agent_Principal'
+export const PRINCIPAL_TYP = 'sd+jwt'
+export const STATUS_TOKEN_TYP = 'statuslist+jwt'
+// The status token is fetched when the action happens; zada-issuer caches its list for a minute and declares ttl 300.
+export const STATUS_TOKEN_MAX_AGE = 900
+
+// What the holder presents: the issuer-signed part only, no optional disclosures, no key binding.
+export function presentPrincipal(l1) {
+  const { issuerJwt } = splitSdJwt(l1)
+  return `${issuerJwt}~`
+}
+export const principalSdHash = (presented) => sha256B64u(presented)
+
+const jwkOf = async (did) => {
+  const k = await crypto.subtle.exportKey('jwk', await resolveDidKey(did))
+  return { x: k.x, y: k.y }
+}
+
+// Checks the presented L1 against the pinned trust: certificate chain to a pinned root (path A), typ, vct, holder
+// binding, the holder's signed hash, and validity at the time of the action. Returns what a pack summary shows.
+// `holder`: the one key it must be bound to — or `holders`, several candidates (the mandate's key and the keys a pack
+// proves replaced it); the result says which (`boundTo`). `signedSdHash` is the holder's own signature over the hash
+// (inside the mandate); a pack's `principal_current` carries none (the ZADA service attached it), so it is optional there.
+export async function verifyPrincipal(presented, { trust, holder, holders, signedSdHash, atTime }) {
+  if (typeof presented !== 'string' || !presented.endsWith('~')) throw new Error('principal credential is not a presented SD-JWT')
+  const { issuerJwt, disclosures, kbJwt } = splitSdJwt(presented)
+  if (kbJwt) throw new Error('principal credential must not carry a key-binding JWT')
+  if (disclosures.length) throw new Error('principal credential is presented with disclosures it should not show')
+  if (signedSdHash !== undefined && signedSdHash !== (await principalSdHash(presented))) throw new Error('holder signed a different principal credential')
+  const header = decodeJwsHeader(issuerJwt)
+  if (header.typ !== PRINCIPAL_TYP) throw new Error(`principal credential type must be ${PRINCIPAL_TYP}`)
+  const issuerKey = await verifyChain(header.x5c, trust.roots, atTime)
+  await verifyJws(issuerJwt, issuerKey, 'principal credential signature')
+  const claims = await resolveClaims(presented)
+  if (claims.vct !== PRINCIPAL_VCT) throw new Error('not a principal credential')
+  if (!Number.isSafeInteger(claims.exp) || claims.exp <= atTime) throw new Error('principal credential had expired at the time of the action')
+  let boundTo = null
+  for (const did of holders ?? [holder]) { const h = await jwkOf(did); if (claims.cnf?.jwk?.x === h.x && claims.cnf?.jwk?.y === h.y) { boundTo = did; break } }
+  if (!boundTo) throw new Error('principal credential is bound to a different key than the holder')
+  const status = claims.status?.status_list
+  if (!status || typeof status.uri !== 'string' || !Number.isSafeInteger(status.idx)) throw new Error('principal credential has no status entry')
+  return {
+    tier: claims.tier ?? null, scheme: claims.scheme ?? null, iss: claims.iss ?? null, exp: claims.exp, boundTo,
+    status: { uri: status.uri, idx: status.idx }, cnfJwk: claims.cnf.jwk, leafSpki: parseCertificate(b64Decode(header.x5c[0])).spki,
+    identity: pickIdentity(claims), // identity_source / assurance_level / signature_type; null on an L1 from before 20 Oct 2026
+  }
+}
+
+// One entry of an IETF Token Status List: zlib-deflated bytes, `bits` per entry, least significant bit first.
+export async function statusAt(lstB64u, bits, idx) {
+  if (![1, 2, 4, 8].includes(bits)) throw new Error('status list has an unsupported bit size')
+  const inflated = new Uint8Array(await new Response(new Blob([b64uDecode(lstB64u)]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer())
+  const byte = Math.floor((idx * bits) / 8)
+  if (byte >= inflated.length) throw new Error('status index is outside the list')
+  return (inflated[byte] >> ((idx * bits) % 8)) & ((1 << bits) - 1)
+}
+
+// The signed status-list token in a pack: same org key as the L1, for the L1's own list, issued near the action.
+export async function verifyPrincipalStatus(token, principal, { trust, atTime }) {
+  if (typeof token !== 'string') throw new Error('pack carries no status token for the principal credential')
+  const header = decodeJwsHeader(token)
+  if (header.typ !== STATUS_TOKEN_TYP) throw new Error('status token has the wrong type')
+  const key = await verifyChain(header.x5c, trust.roots, atTime)
+  if (!bytesEqual(parseCertificate(b64Decode(header.x5c[0])).spki, principal.leafSpki)) throw new Error('status token is signed by a different key than the principal credential')
+  const { payload } = await verifyJws(token, key, 'status token signature')
+  if (payload.sub !== principal.status.uri) throw new Error('status token is for a different list')
+  if (!Number.isSafeInteger(payload.iat) || Math.abs(atTime - payload.iat) > STATUS_TOKEN_MAX_AGE) throw new Error('status token was not issued at the time of the action')
+  const value = await statusAt(payload.status_list?.lst, payload.status_list?.bits, principal.status.idx)
+  if (value !== 0) throw new Error(`principal credential was ${value === 1 ? 'revoked' : `in status ${value}`} at the time of the action`)
+  return { checked_at: payload.iat }
+}
+
+// For tests and demos: decode a status token's payload without checking it.
+export const statusTokenPayload = (token) => JSON.parse(fromUtf8(b64uDecode(token.split('.')[1])))
+
+// For the online Verify page: the L1's status NOW, from a freshly fetched token. Chain to the pinned root, signature and
+// list are checked; the value is shown next to the offline result ("valid when this happened"), never instead of it.
+export async function principalStatusNow(token, statusRef, { trust, atTime }) {
+  const [uri, idxStr] = String(statusRef).split('#'), idx = Number(idxStr)
+  const header = decodeJwsHeader(token)
+  if (header.typ !== STATUS_TOKEN_TYP) throw new Error('status token has the wrong type')
+  const { payload } = await verifyJws(token, await verifyChain(header.x5c, trust.roots, atTime), 'status token signature')
+  if (payload.sub !== uri || !Number.isSafeInteger(idx)) throw new Error('status token is for a different list')
+  return statusAt(payload.status_list?.lst, payload.status_list?.bits, idx)
+}
+
+// ---- approval-presentation.js
+// THE PERSON'S APPROVAL AS A KEY-BINDING PRESENTATION (17 Nov 2026; docs/device-signed-approval.md).
+// STEP 1 OF THAT PROPOSAL: the library only. Nothing calls it yet — the ZADA service, the apps and the demo company still use
+// the service-signed approval (pap.js) and the holder's `zada-approval+jwt` answer.
+//
+// What it is: the device key signs ONE object per approval, `<L1 as presented>~<key-binding JWT>`. The key-binding JWT
+// is the OpenID4VP 1.0 one (typ kb+jwt; iat, aud, nonce, sd_hash, transaction_data_hashes, transaction_data_hashes_alg),
+// which is also what AP2 v0.2 uses for the user's signature (docs/ap2/agent_authorization.md, read 17 Nov 2026).
+// A company verifies it with the credential issuer's key and its own copy of what was approved. No request to ZADA.
+//
+// TRANSACTION DATA, as in OpenID4VP: each item is a base64url string of a JSON object with a `type`; the signature
+// covers SHA-256 of that STRING (no decoding before hashing). Two types here:
+//   zada.io/operation-approval  a Personal Agent Protocol operation: operation_id, revision, operation_hash (the shared
+//                               v2 hash: no summary). Every member is recomputable by the company from its own copy.
+//                               terms_hash is NOT in it: it covers `summary`, which a company may reword under the same
+//                               revision (Operations 1.0 section 3), and that must not break the person's signature.
+//                               An operation with no object `terms`, or an expiry not in whole seconds, has no shared
+//                               hash and cannot be signed this way; an integer revision (before Operations 3) can.
+//   zada.io/intent-approval     anything else ZADA holds for an answer: intent_hash.
+// AP2's own types (payment_card, delegate) are NOT built here; a purchase adds them in a later step.
+//
+// Two extra claims ride in the key-binding JWT, outside transaction data because a company cannot recompute them:
+//   decision            always "approve" (a decline is never sent to a company)
+//   shown_v, shown_hash the screen lines the person saw (shown.js), when the screen passed them
+//   input_type          how the person unlocked the answer, as the app wrote it (PAP 0.4's values), when given
+
+
+
+
+
+
+export const APPROVAL_KB_TYP = 'kb+jwt'
+export const APPROVAL_TD_OPERATION = 'zada.io/operation-approval'
+export const APPROVAL_TD_INTENT = 'zada.io/intent-approval'
+export const APPROVAL_TD_HASH_ALG = 'sha-256'
+export const APPROVAL_PRESENTATION_MAX_AGE = 900 // a company refuses a signature older than 15 minutes, as for the service-signed approval
+const APPROVAL_SKEW = 60
+const apStr = (v, max = 512) => typeof v === 'string' && v.length >= 1 && v.length <= max && !/[\u0000-\u001f\u007f]/.test(v)
+
+// One transaction data item: the object → the string that is hashed and carried.
+export const approvalTransactionData = (obj) => b64uEncode(utf8(canonicalize(obj)))
+export const approvalTransactionDataHash = (item) => sha256B64u(item)
+export function approvalTransactionDataDecode(item) {
+  let obj
+  try { obj = JSON.parse(fromUtf8(b64uDecode(item))) } catch { throw papFail('malformed', 'a transaction data item is not base64url JSON') }
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj) || !apStr(obj.type, 200)) throw papFail('malformed', 'a transaction data item has no type')
+  return obj
+}
+
+// The item for a PAP operation. The company calls this with its OWN copy and compares strings.
+export async function approvalOperationData(operation) {
+  return approvalTransactionData({ type: APPROVAL_TD_OPERATION, operation_id: operation.operation_id, revision: operation.revision, operation_hash: await papOperationHash(operation) })
+}
+export const approvalIntentData = (intentHash) => approvalTransactionData({ type: APPROVAL_TD_INTENT, intent_hash: intentHash })
+
+// RFC 7638 thumbprint of the P-256 key in a credential's cnf.jwk: what a company enrols if it keeps its own key list.
+export async function approvalKeyThumbprint(jwk) {
+  if (jwk?.kty !== 'EC' || jwk.crv !== 'P-256' || typeof jwk.x !== 'string' || typeof jwk.y !== 'string') throw papFail('malformed', 'the key must be a P-256 public key')
+  return sha256B64u(canonicalize({ crv: jwk.crv, kty: jwk.kty, x: jwk.x, y: jwk.y }))
+}
+
+// THE PERSON'S SIDE. `principal`: the L1 as presented (presentPrincipal). `transactionData`: the items, in order.
+// `aud`: the company's identifier · `nonce`: the company's challenge · `privateKey`: the device key (WebCrypto key or
+// native signer, as signJws takes) · `shown`: { v, hash } when the screen lines were shown.
+export async function signApprovalPresentation({ principal, transactionData, aud, nonce, privateKey, shown, inputType, now = Math.floor(Date.now() / 1000) }) {
+  if (typeof principal !== 'string' || !principal.endsWith('~') || splitSdJwt(principal).kbJwt) throw papFail('malformed', 'principal must be the credential as presented, with no key binding')
+  if (!Array.isArray(transactionData) || !transactionData.length || transactionData.length > 8) throw papFail('malformed', 'transactionData must hold 1 to 8 items')
+  for (const item of transactionData) approvalTransactionDataDecode(item)
+  if (!apStr(aud) || !apStr(nonce)) throw papFail('malformed', 'aud and nonce are required')
+  if (shown !== undefined && (!Number.isSafeInteger(shown?.v) || !apStr(shown.hash, 100))) throw papFail('malformed', 'shown must be { v, hash }')
+  if (inputType !== undefined && !apStr(inputType, 40)) throw papFail('malformed', 'inputType must be a short string')
+  const payload = { iat: now, aud, nonce, sd_hash: await sha256B64u(principal),
+    transaction_data_hashes: await Promise.all(transactionData.map(approvalTransactionDataHash)), transaction_data_hashes_alg: APPROVAL_TD_HASH_ALG,
+    decision: 'approve', ...(shown ? { shown_v: shown.v, shown_hash: shown.hash } : {}), ...(inputType ? { input_type: inputType } : {}) }
+  return principal + await signJws({ alg: 'ES256', typ: APPROVAL_KB_TYP }, payload, privateKey)
+}
+
+// THE COMPANY'S (or any verifier's) SIDE. Throws papFail(code); returns what was proven.
+//   transactionData  the items the company expects, in order — built from its OWN records, never taken from the agent
+//   aud, nonce       what the company calls itself, and the challenge it gave for this approval
+//   trust            { roots } — the credential issuers' roots the company accepts (as verifyPrincipal takes)
+//   enrolledJkt      optional: the key thumbprint the company enrolled for this account; the signing key must be it
+//   statusToken      optional: the issuer's signed status list, fetched now; given, the credential must not be revoked
+//   seenNonce(nonce, exp) → true if this nonce was used before. Called last, so a failed check uses nothing up.
+export async function verifyApprovalPresentation(presentation, { transactionData, aud, nonce, trust, enrolledJkt, statusToken, seenNonce, maxAge = APPROVAL_PRESENTATION_MAX_AGE, now = Math.floor(Date.now() / 1000) }) {
+  let principalPart, kbJwt, unverified
+  try {
+    principalPart = presentedPart(String(presentation)); ({ kbJwt } = splitSdJwt(String(presentation)))
+    unverified = decodeJws(splitSdJwt(principalPart).issuerJwt).payload
+  } catch { throw papFail('malformed', 'not a credential presentation') }
+  if (!kbJwt) throw papFail('malformed', 'the presentation carries no key-binding signature')
+  const cnf = unverified?.cnf?.jwk
+  let jkt
+  try { jkt = await approvalKeyThumbprint(cnf) } catch { throw papFail('malformed', 'the credential names no P-256 holder key') }
+  // The credential: chain to an accepted root, type, validity. Its cnf.jwk is trusted only after this passes.
+  let principal
+  try { principal = await verifyPrincipal(principalPart, { trust, holder: didJwk(cnf), atTime: now }) } catch (e) { throw papFail('credential_not_accepted', `the credential does not check out: ${e.message}`) }
+  if (statusToken !== undefined) { try { await verifyPrincipalStatus(statusToken, principal, { trust, atTime: now }) } catch (e) { throw papFail('credential_revoked', `the credential's status does not check out: ${e.message}`) } }
+  let header, claims
+  try { ({ header, payload: claims } = await verifyJws(kbJwt, await importPublicJwk(principal.cnfJwk), 'key-binding signature')) } catch { throw papFail('bad_signature', 'the key-binding signature is not by the credential\'s key') }
+  if (header.typ !== APPROVAL_KB_TYP) throw papFail('malformed', 'not a key-binding JWT')
+  if (claims.sd_hash !== (await sha256B64u(principalPart))) throw papFail('credential_mismatch', 'the signature was made over another credential')
+  if (enrolledJkt !== undefined && enrolledJkt !== jkt) throw papFail('key_not_enrolled', 'the signing key is not the one enrolled for this account')
+  if (claims.aud !== aud) throw papFail('wrong_audience', 'the approval is for another company')
+  if (!apStr(nonce) || claims.nonce !== nonce) throw papFail('wrong_nonce', 'the approval answers another challenge')
+  if (!Number.isSafeInteger(claims.iat) || claims.iat > now + APPROVAL_SKEW) throw papFail('malformed', 'the approval has no usable time')
+  if (now - claims.iat > maxAge) throw papFail('expired', 'the approval was signed too long ago')
+  if (claims.decision !== 'approve') throw papFail('not_approved', 'the signed answer is not an approval')
+  if (claims.transaction_data_hashes_alg !== APPROVAL_TD_HASH_ALG) throw papFail('malformed', 'the transaction data hash algorithm must be sha-256')
+  if (!Array.isArray(transactionData) || !transactionData.length) throw papFail('malformed', 'the verifier must say what was to be approved')
+  const expected = await Promise.all(transactionData.map(approvalTransactionDataHash)), got = claims.transaction_data_hashes
+  if (!Array.isArray(got) || got.length !== expected.length || got.some((h, i) => h !== expected[i])) throw papFail('terms_mismatch', 'the person signed something other than what this company holds')
+  if ((claims.shown_v === undefined) !== (claims.shown_hash === undefined)) throw papFail('malformed', 'shown_v and shown_hash go together')
+  if (seenNonce && (await seenNonce(nonce, claims.iat + maxAge))) throw papFail('replayed', 'this approval was used before')
+  return { key: { jwk: principal.cnfJwk, jkt }, credential: { iss: principal.iss, tier: principal.tier, identity: principal.identity, status: principal.status, status_checked: statusToken !== undefined },
+    signed_at: claims.iat, transaction_data: transactionData.map(approvalTransactionDataDecode), shown: claims.shown_v !== undefined ? { v: claims.shown_v, hash: claims.shown_hash } : null, input_type: typeof claims.input_type === 'string' ? claims.input_type : null }
+}
+
+// The common case: one PAP operation. `operation` is the company's OWN current copy.
+export async function verifyOperationApprovalPresentation(presentation, { operation, ...rest }) {
+  let item
+  try { item = await approvalOperationData(operation) } catch (e) { throw papFail(e.code ?? 'malformed', e.message) }
+  return verifyApprovalPresentation(presentation, { ...rest, transactionData: [item] })
+}
+
+// ── THE HOLD ANSWER (step 2, 17 Nov 2026). When ZADA holds an action for a person, the answer may be the older
+// `zada-approval+jwt` (a JWS over the intent hash) or, for an approval, a presentation as above. The convention:
+//   transaction data  [ the intent item ] and, when the intent is a PAP operation that has a shared operation hash,
+//                     [ the intent item, the operation item ] — so the SAME signature can be handed to the company
+//   aud               the company's identifier for an operation (operation.audience), else the ZADA service's issuer
+//   nonce             the intent hash (Operations 1.0 has no company challenge; see docs/device-signed-approval.md)
+// A decline is never a presentation: it stays a `zada-approval+jwt`.
+export const isApprovalPresentation = (s) => typeof s === 'string' && s.includes('~')
+const apOpSignable = (op) => !!op && typeof op === 'object' && (typeof op.revision === 'string' || Number.isSafeInteger(op.revision)) && !!op.terms && typeof op.terms === 'object' && !Array.isArray(op.terms)
+// Does this operation have a shared operation hash, so that its own item can be signed? Operations 1.0 lets a company
+// send any RFC 3339 `expires_at`; the shared hash refuses a non-zero fractional second (and a fraction inside terms).
+// Such an operation is still approved and still signed: the intent item covers it, because the intent hash is taken
+// over the whole operation as ZADA holds it. What is missing is the item a COMPANY can recompute from its own copy, so
+// that signature cannot be handed to the company (seen live 19 Nov 2026, a demo company sending milliseconds).
+export const holdAnswerCoversOperation = (operation) => { if (!apOpSignable(operation)) return false; try { papOperationHashInput(operation); return true } catch { return false } }
+export async function holdAnswerTransactionData({ intentHash, operation }) {
+  const items = [approvalIntentData(intentHash)]
+  if (holdAnswerCoversOperation(operation)) { try { items.push(await approvalOperationData(operation)) } catch { /* no shared hash for this operation: the intent item alone */ } }
+  return items
+}
+export const holdAnswerAudience = (operation, issuer) => (apOpSignable(operation) && apStr(operation.audience) ? operation.audience : issuer)
+
+// UNVERIFIED read of either format, for code that only needs to know what the answer says (how it was unlocked, which
+// screen it names). Never a reason to act: the signature is checked by verifyHoldAnswerPresentation / the JWS path.
+export function holdAnswerClaims(approval) {
+  if (isApprovalPresentation(approval)) {
+    const { header, payload } = decodeJws(splitSdJwt(approval).kbJwt ?? '')
+    return { format: 'presentation', typ: header.typ, decision: payload.decision, iat: payload.iat, input_type: payload.input_type, shown_v: payload.shown_v, shown_hash: payload.shown_hash }
+  }
+  const { header, payload } = decodeJws(approval)
+  return { format: 'jws', typ: header.typ, decision: payload.decision, iat: payload.iat, input_type: payload.input_type, shown_v: payload.shown_v, shown_hash: payload.shown_hash, intent_hash: payload.intent_hash }
+}
+
+// Verify a presentation as the answer to one held intent. `signerDid`: the key that must have signed (the holder, or
+// whoever the service decided may answer) — the credential must be bound to exactly that key. `operation`: the
+// operation inside the intent, if any. `now`: the moment that matters (the ZADA service: now; a pack verifier: the signature's
+// own time, since a record is read long after).
+export async function verifyHoldAnswerPresentation(presentation, { intentHash, operation, issuer, signerDid, trust, statusToken, maxAge, now }) {
+  const r = await verifyApprovalPresentation(presentation, { transactionData: await holdAnswerTransactionData({ intentHash, operation }), aud: holdAnswerAudience(operation, issuer), nonce: intentHash, trust, statusToken, ...(maxAge !== undefined ? { maxAge } : {}), now })
+  let want
+  try { const k = await crypto.subtle.exportKey('jwk', await resolveDidKey(signerDid)); want = await approvalKeyThumbprint({ kty: 'EC', crv: 'P-256', x: k.x, y: k.y }) } catch { throw papFail('malformed', 'the answering key cannot be read') }
+  if (r.key.jkt !== want) throw papFail('wrong_signer', 'the credential is bound to another key than the one that may answer')
+  return r
+}
+
+// THE COMPANY'S SIDE OF A HOLD ANSWER. The agent hands over the presentation, the transaction data items it was signed
+// over and the nonce. The company does not know ZADA's intent item and need not: it requires that ITS OWN operation
+// item is among the signed items, and checks everything else as verifyApprovalPresentation does.
+export async function verifyCarriedOperationApproval(presentation, { operation, transactionData, ...rest }) {
+  let own
+  try { own = await approvalOperationData(operation) } catch (e) { throw papFail(e.code ?? 'malformed', e.message) }
+  if (!Array.isArray(transactionData) || !transactionData.includes(own)) throw papFail('terms_mismatch', 'the signed items do not include this company\'s operation as it holds it')
+  return verifyApprovalPresentation(presentation, { ...rest, transactionData })
+}
+
+// THE APP'S SIDE OF A HOLD ANSWER (step 3): one call that follows the convention above. `issuer`: the ZADA service's own
+// audience, as the service states it for this hold (used only when the action is not for a company).
+export async function signHoldAnswerPresentation({ principal, intentHash, operation, issuer, privateKey, shown, inputType, now }) {
+  return signApprovalPresentation({ principal, privateKey, shown, inputType, ...(now !== undefined ? { now } : {}),
+    transactionData: await holdAnswerTransactionData({ intentHash, operation }), aud: holdAnswerAudience(operation, issuer), nonce: intentHash })
+}
+// Is this credential bound to this key? UNVERIFIED read: the app asks before it signs, so it does not send an answer the
+// service is bound to refuse (a credential issued for a key that was since replaced).
+export async function approvalCredentialBoundTo(principal, did) {
+  try {
+    const cnf = decodeJws(splitSdJwt(principal).issuerJwt).payload?.cnf?.jwk
+    const k = await crypto.subtle.exportKey('jwk', await resolveDidKey(did))
+    return (await approvalKeyThumbprint(cnf)) === (await approvalKeyThumbprint({ kty: 'EC', crv: 'P-256', x: k.x, y: k.y }))
+  } catch { return false }
+}
+
+// WHAT THE APPROVER IS TOLD (18 Nov 2026): the sentence an approval screen shows when approving will also hand the
+// person's own signed presentation to the company. `offer`: the hold's answer_presentation as the service listed it
+// ({ aud, forward }). `forward` is the service's word that it forwards; the company's request is read from the intent
+// the person signs (operation.company_asks_user_signature). null when nothing more goes to the company. Screen text,
+// not signed lines. The app shows it only when it will in fact answer with a presentation (it holds a credential).
+export function approvalSignatureShareLine(parameters, offer) {
+  const op = parameters && typeof parameters === 'object' ? parameters.operation : null
+  if (!offer || offer.forward !== true || !holdAnswerCoversOperation(op) || op.company_asks_user_signature !== true) return null // an operation with no shared hash is signed, but nothing can go to the company
+  const company = apStr(op.company_name, 120) ? op.company_name : String(op.company ?? 'the company')
+  return `Approving also sends ${company} your own signature and your ZADA credential, so it can check your approval itself. The credential does not carry your name. It shows the same key to every company that asks for it.`
+}
+
 // ---- agent-signals.js
 // The default checkers for verifyAgentRequest's signals (src/core/pap.js, 13 Nov 2026): one answer for a request that
 // carries evidence from several standards. Each checker takes the evidence as the company received it and returns
@@ -1947,8 +2262,12 @@ export async function x401VerifyRetry(msg, { delegation, approval, seenNonce, no
 //   x401              an x401 Result Artifact's delegation evidence: a ZADA approval over terms the site recomputed from
 //                     the request it issued, and optionally the agent's signature on the retry (src/core/x401.js)
 //   mandate           an AP2 mandate (SD-JWT, src/core/ucp.js verifyMandate) or a Verifiable Intent chain (src/core/vi.js)
+//   user_signature    the person's own device signature over this operation: a key-binding presentation of a credential
+//                     whose issuer this company accepts (src/core/approval-presentation.js; 18 Nov 2026)
 // What a signal does NOT say: that the agent is good, or that the person is who they claim. A directory proves only that
 // the holder of a key published at that address signed this request; the company decides which directories it trusts.
+
+
 
 
 
@@ -1992,8 +2311,12 @@ export function directoryUrl(raw) {
 //   keyFor            async (keyid, { tag, directory }) → JWK | null: keys the company holds itself (a network's agent
 //                     keys it fetched on its own; Visa's and Mastercard's directory addresses are not public, so none is
 //                     built in). Asked when no accepted directory has the key, or when the request names no directory.
+//   userRoots         the roots of the credential issuers this company accepts for a person's own signature (base64 DER,
+//                     as verifyPrincipal takes). Default: none, so a person's signature is listed but not verified.
+//   userKeyFor        async ({ operation, approval }) → the key thumbprint this company enrolled for the account, if it
+//                     keeps its own key list; given, the signing key must be that one
 //   maxWindow         seconds a signature may span (default 480, Visa's cap) · fetch: for directories (default: globalThis.fetch)
-export function agentSignalCheckers({ directories = [], keyFor = null, ap2Keys = async () => [], ap2Audience = null, viRootKeys = [], viReferenceKeys = [], maxWindow = AGENT_SIGNATURE_MAX_WINDOW, fetch: get = globalThis.fetch, cacheSeconds = 300 } = {}) {
+export function agentSignalCheckers({ directories = [], keyFor = null, ap2Keys = async () => [], ap2Audience = null, viRootKeys = [], viReferenceKeys = [], userRoots = [], userKeyFor = null, maxWindow = AGENT_SIGNATURE_MAX_WINDOW, fetch: get = globalThis.fetch, cacheSeconds = 300 } = {}) {
   const cache = new Map()
   const trusted = (url) => directories.includes('*') || directories.some((d) => d === url || (directoryUrl(d) === url) || (/^https:\/\/[^/]+$/.test(d) && url.startsWith(`${d}/`)))
   async function directoryKeys(url, now) {
@@ -2048,6 +2371,20 @@ export function agentSignalCheckers({ directories = [], keyFor = null, ap2Keys =
       if (ev.retry) bound = await x401VerifyRetry(ev.retry, { delegation: ev.delegation, approval: claims, now: ctx.now })
       return { verified: true, issuer: claims.iss, subject: claims.principal ?? claims.sub ?? null, use: { kind: 'x401 delegation', jti: claims.jti, exp: claims.exp },
         detail: [`x401 proof for ${ev.terms.method} ${ev.terms.url}`, claims.approved_by === 'user' ? 'the person\'s own yes' : 'a standing permission', bound ? 'the retry signed by the approved agent key' : null].filter(Boolean).join('; ') }
+    },
+    // evidence: { presentation, transaction_data: [items], nonce } — extensions[...].user_authorization as received.
+    // Checked against the company's OWN operation and its own name; nothing is asked of the approval service.
+    async user_signature(ev, ctx) {
+      if (!ev || typeof ev.presentation !== 'string' || !Array.isArray(ev.transaction_data) || typeof ev.nonce !== 'string') return { verified: false, code: 'malformed', detail: 'a person\'s signature needs presentation, transaction_data and nonce' }
+      if (!userRoots.length) return { verified: false, code: 'issuer_not_trusted', detail: 'this company accepts no credential issuer for a person\'s own signature' }
+      // the approval service names the signature it saw: a different one beside its approval is refused
+      const named = ctx.approval?.user_authorization_hash
+      if (named !== undefined && named !== (await sha256B64u(ev.presentation))) throw sigFail('approval_mismatch', 'the approval service names another signature than the one sent')
+      const enrolledJkt = userKeyFor ? (await userKeyFor({ operation: ctx.operation, approval: ctx.approval })) ?? undefined : undefined
+      const r = await verifyCarriedOperationApproval(ev.presentation, { operation: ctx.operation, transactionData: ev.transaction_data, aud: ctx.audience, nonce: ev.nonce, trust: { roots: userRoots }, ...(enrolledJkt ? { enrolledJkt } : {}), now: ctx.now })
+      return { verified: true, issuer: r.credential.iss, subject: r.key.jkt, use: { kind: 'person\'s signature', nonce: `user:${ev.nonce}`, exp: r.signed_at + 900 },
+        detail: ['the person\'s own device key signed this operation', r.credential.identity?.assurance_level ? `credential says ${r.credential.identity.assurance_level}` : null, r.input_type ? `unlocked by ${r.input_type.replace('_', ' ')}` : null,
+          named !== undefined ? 'the same signature the approval service names' : null, enrolledJkt ? 'by the key enrolled for this account' : null].filter(Boolean).join('; ') }
     },
     // evidence: { format: 'ap2', mandate, vct?, nonce? } or { format: 'vi', chain }
     async mandate(ev, ctx) {

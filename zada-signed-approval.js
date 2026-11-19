@@ -360,6 +360,7 @@ export function papAgentClaimsProblem(c) {
   if (c.agent !== undefined && !papPlain(c.agent, 200)) return 'agent must be the agent id, 1 to 200 printable characters'
   if (c.agent_attestation !== undefined && papAgentAttestationProblem(c.agent_attestation)) return papAgentAttestationProblem(c.agent_attestation)
   if (c.principal !== undefined && !(typeof c.principal === 'string' && PAP_PRINCIPAL_RE.test(c.principal))) return 'principal must be zp1: and 43 base64url characters'
+  if (c.user_authorization_hash !== undefined && !(typeof c.user_authorization_hash === 'string' && /^[A-Za-z0-9_-]{43}$/.test(c.user_authorization_hash))) return 'user_authorization_hash must be a SHA-256 in base64url' // 18 Nov 2026
   const money = ['amount', 'currency', 'amount_stated_by'].filter((k) => c[k] !== undefined)
   if (c.approval_request !== undefined && !(typeof c.approval_request === 'string' && /^[A-Za-z0-9_-]{22,128}$/.test(c.approval_request))) return 'approval_request must be the id of the company\'s approval request' // step-up (13 Nov 2026)
   if (money.length && money.length !== 3) return 'amount, currency and amount_stated_by come together'
@@ -469,9 +470,10 @@ export function papOperationProblem(op, nowMs = Date.now()) {
 // the approval is and how they signed, echoed from the permission's decision; a company may require a level.
 // `agent`, `agentAttestation`, `principal`, `amount` / `currency` / `amountStatedBy`: the claims of 13 Nov 2026 (see
 // above), each left out when not given.
-export async function papSignApproval({ issuer, kid, privateKey, audience, operation, approvedBy, approver, organisation, sub, jkt, jti, identity, inputType, approvedAt, agent, agentAttestation, principal, amount, currency, amountStatedBy, approvalRequest, now = Math.floor(Date.now() / 1000), seconds = PAP_APPROVAL_SECONDS }) {
+export async function papSignApproval({ issuer, kid, privateKey, audience, operation, approvedBy, approver, organisation, sub, jkt, jti, identity, inputType, approvedAt, agent, agentAttestation, principal, amount, currency, amountStatedBy, approvalRequest, userAuthorizationHash, now = Math.floor(Date.now() / 1000), seconds = PAP_APPROVAL_SECONDS }) {
   const extra = { ...(agent !== undefined ? { agent } : {}), ...(agentAttestation !== undefined ? { agent_attestation: agentAttestation } : {}), ...(principal !== undefined ? { principal } : {}),
-    ...(amount !== undefined || currency !== undefined || amountStatedBy !== undefined ? { amount, currency, amount_stated_by: amountStatedBy } : {}), ...(approvalRequest !== undefined ? { approval_request: approvalRequest } : {}) }
+    ...(amount !== undefined || currency !== undefined || amountStatedBy !== undefined ? { amount, currency, amount_stated_by: amountStatedBy } : {}), ...(approvalRequest !== undefined ? { approval_request: approvalRequest } : {}),
+    ...(userAuthorizationHash !== undefined ? { user_authorization_hash: userAuthorizationHash } : {}) } // SHA-256 of the person's own signed presentation, when it travels beside this approval
   if (papAgentClaimsProblem(extra)) throw papFail('malformed', papAgentClaimsProblem(extra))
   if (!['user', 'standing_permission'].includes(approvedBy)) throw papFail('malformed', 'approved_by must be user or standing_permission')
   if (inputType !== undefined && !PAP_INPUT_TYPES.includes(inputType)) throw papFail('malformed', 'input_type is not one this extension knows')
@@ -659,6 +661,7 @@ export function papCompanyEntryProblems(doc, { servedHost, issuer, service } = {
   if (!Array.isArray(e.accepted_services) || !e.accepted_services.every((x) => typeof x === 'string' && /^https:\/\/[^?#]+$/.test(x))) out.push('accepted_services must be a list of https issuer addresses')
   else if (service && !e.accepted_services.includes(service)) out.push(`accepted_services does not list ${service}`)
   if (!['always', 'user_approval_required', 'never'].includes(e.required_when)) out.push('required_when must be always, user_approval_required or never')
+  if (e.user_signature !== undefined && typeof e.user_signature !== 'boolean') out.push('user_signature must be true or false') // 18 Nov 2026: true = this company asks for the person\'s own device signature beside the approval
   if (e.level === 2) {
     let u = null; try { u = new URL(e.jwks_uri) } catch { /* reported below */ }
     const d = String(org?.domain ?? '').toLowerCase().replace(/^www\./, ''), ih = (() => { try { return new URL(issuer).hostname } catch { return null } })()
@@ -712,14 +715,17 @@ export function papAssuranceMeets(level, min) {
 }
 // What an approval through the approval LINK says (section 11): a key made in a browser, nobody verified the person.
 export const PAP_STEPUP_ASSURANCE = 'self/software'
-export const PAP_SIGNAL_KINDS = ['approval', 'agent_signature', 'x401', 'mandate']
+// user_signature (18 Nov 2026): the person's own device signature, a key-binding presentation carried beside the
+// approval as `user_authorization` (docs/device-signed-approval.md). Checked by agent-signals.js like the others.
+export const PAP_SIGNAL_KINDS = ['approval', 'agent_signature', 'x401', 'mandate', 'user_signature']
 export const PAP_REQUIRABLE = ['agent', 'principal', 'amount', 'identity', ...PAP_SIGNAL_KINDS]
 const PAP_EVIDENCE_KINDS = PAP_SIGNAL_KINDS.filter((k) => k !== 'approval')
 const papSignalOut = (s) => ({ kind: s.kind, verified: s.verified === true, issuer: s.issuer ?? null, subject: s.subject ?? null, detail: String(s.detail ?? '').slice(0, 300), ...(s.code ? { code: s.code } : {}) })
 export async function verifyAgentRequest(confirmBody, ownOperation, opts = {}) {
   const signals = []
   const refuse = (error, error_description) => ({ ok: false, error, error_description, signals: signals.map(papSignalOut) })
-  const { require = [], expectAmount, minAssurance, seenJti, seenNonce, evidence = {}, checkers = {}, ...check } = opts
+  const { require = [], expectAmount, minAssurance, seenJti, seenNonce, evidence: given = {}, checkers = {}, ...check } = opts
+  let evidence = given
   if (!Array.isArray(require) || require.some((r) => !PAP_REQUIRABLE.includes(r))) return refuse('invalid_request', `require may list only ${PAP_REQUIRABLE.join(', ')}`)
   if (minAssurance !== undefined && papMinAssuranceProblem(minAssurance)) {
     return refuse('invalid_request', `minAssurance must be { person?: ${PERSON_ASSURANCE.join(' | ')}, key?: ${KEY_PROTECTION.join(' | ')} }`)
@@ -727,6 +733,8 @@ export async function verifyAgentRequest(confirmBody, ownOperation, opts = {}) {
   if (!evidence || typeof evidence !== 'object' || Array.isArray(evidence) || Object.keys(evidence).some((k) => !PAP_EVIDENCE_KINDS.includes(k))) return refuse('invalid_request', `evidence may hold only ${PAP_EVIDENCE_KINDS.join(', ')}`)
   const b = confirmBody && typeof confirmBody === 'object' && !Array.isArray(confirmBody) ? confirmBody : {}
   const ext = b.extensions?.[PAP_EXTENSION] ?? b.extensions?.[PAP_EXTENSION_LEGACY] ?? b[PAP_EXTENSION] ?? b[PAP_EXTENSION_LEGACY]
+  // the person's own signature rides in the extension member itself; evidence the company passed for it wins
+  if (ext?.user_authorization !== undefined && evidence.user_signature === undefined) evidence = { ...evidence, user_signature: ext.user_authorization }
   const hasApproval = typeof ext?.approval === 'string', needApproval = !require.some((r) => PAP_SIGNAL_KINDS.includes(r)) || require.includes('approval')
   if (!hasApproval && needApproval) return refuse('extension_required', 'the request carries no signed approval')
   if (b.operation_id !== undefined && b.operation_id !== ownOperation?.operation_id) return refuse('operation_mismatch', 'the request confirms another operation')

@@ -15,6 +15,7 @@ the SHA-256 of each file in `SHA256SUMS`: check them with `shasum -a 256 -c SHA2
 |---|---|
 | `zada-signed-approval.js` | One JavaScript module, no dependencies, WebCrypto only. Runs on Node 20+, Deno, Bun and edge workers. |
 | `zada-agent-signals.js` | The same module plus the checkers for other evidence (13 Nov 2026): Web Bot Auth signatures, x401 proofs, AP2 and Verifiable Intent mandates. Larger. Use one file or the other, not both. |
+| `zada-company-signin.js` | Sign-in for personal agents, your side (19 Nov 2026): `createCompanySignin`. Stands alone; see "Let an agent sign in for a customer" below. |
 | `vectors.json` | Test cases with known answers: fingerprints, approvals (one for every reason code) and receipts. Language-neutral. |
 | `vectors-step-up.json` | The step-up approval (13 Nov 2026): approval requests, the person's answers, a step-up approval through `verifyAgentRequest`. |
 | `vectors-v2.json` | The agent, principal and amount claims (13 Nov 2026), `verifyAgentRequest` cases and receipts that state your amount. |
@@ -117,6 +118,49 @@ approval with the same `minAssurance` in `verifyAgentRequest` (`identity_too_wea
 Give the agent `approval_url` only. Keep `collect_token` to yourself. An approval made this way says `input_type:
 software_key` and names no agent: you know a person said yes in a browser, not who they are. Section 11 of the
 specification has the details and the abuse limits.
+
+## Let an agent sign in for a customer (19 Nov 2026)
+
+Checking an approval tells you a person agreed to one operation. It does not tell you which of your customers the agent
+is acting for. For that the customer signs in, once, on **your own page**, and the agent gets a token that stands for
+that customer. `zada-company-signin.js` is that sign-in service in one file: the agent is identified by a document it
+publishes (no registration, no shared secret), proves itself with a signed assertion, and the token is bound to a key
+only the agent holds. You bring a store, your sign-in page, and the list of agents you accept.
+
+```js
+import { createCompanySignin } from './zada-company-signin.js'
+
+const signin = createCompanySignin({
+  issuer: 'https://your-company.example', domain: 'your-company.example',
+  clients: ['https://mcp.zada.io/oauth/pap-agent.json'],   // the agents you let sign in: ZADA's here
+  scopes: ['account'],
+  store,   // yours: { get(key), set(key, value, secondsToLive), del(key) } over a table or a key-value store
+})
+```
+
+| Route on your site | What you do |
+|---|---|
+| `GET /.well-known/oauth-authorization-server` | answer `signin.metadata()` |
+| `GET /.well-known/oauth-protected-resource` | answer `signin.protectedResource()` |
+| `GET /oauth/authorize` | `const a = await signin.authorizeRequest(query)`. `a.redirect`: send the browser there. `a.error`: show an error, never redirect. Otherwise show **your** sign-in page; `a.request.client_name` is who asks. |
+| `POST /oauth/authorize` | when the customer has signed in and agreed: redirect to `(await signin.approve(query, yourCustomerId)).redirect`. If they decline: `(await signin.deny(query)).redirect`. |
+| `POST /oauth/token` | `const r = await signin.token(formBody, headers)`, answer `r.status` and `r.body` |
+| `POST /oauth/revoke` | `const r = await signin.revoke(formBody)`, the same |
+| your API | `const who = await signin.authenticate({ authorization, dpop, method, url })`. `who.user` is `yourCustomerId`; `null` means not signed in. |
+
+In `poppy.json`, name the access you offer: `"auth": { "issuer": "https://your-company.example", "scopes": { "account": "…" } }`.
+
+What it checks for you: the agent is one you listed and its return address is one it publishes; the code is used once,
+within two minutes, with PKCE; the agent's assertion was made for your issuer and never used before; a token bound to
+a key is useless without that key, for another request, or after sign-out. The store keeps only hashes of tokens.
+
+What stays yours: who your customer is (your sign-in), what the page says, and what a signed-in agent may read. A
+change should still need the customer's approval: keep `required_when: "always"` and check it as below.
+
+The routes can live on another host than your site (a sign-in page on your site, the token endpoint on an API host):
+pass `endpoints: { authorize, token, revoke }` with the full addresses. The two `.well-known` documents must still be
+served from the issuer and from your domain, and may be static files holding what `metadata()` and
+`protectedResource()` return. `url` in `authenticate` must be the address the agent called.
 
 ## Level 1: check an approval
 
