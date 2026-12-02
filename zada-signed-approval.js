@@ -203,9 +203,13 @@ export const identitySourceOk = (v) => typeof v === 'string' && (IDENTITY_SOURCE
 
 // assurance_level, first half: how the person was verified.
 //   self        nobody checked who they are (a card on file is a payment fact, not an identity)
-//   document    an identity document was read and checked by software (passport NFC → ZADA ID)
+//   contact     a phone number and an e-mail address were verified; the name is the person's own (a ZADA ID, 30 Nov 2026)
+//   document    an identity document was read and checked by software (a scanned passport: the ZADA Passport)
 //   government  a government identity scheme vouched for them (Singpass, BankID, EUDI PID)
-export const PERSON_ASSURANCE = ['self', 'document', 'government']
+// The order is the ranking (self < contact < document < government). `contact` was added 30 Nov 2026 (a ZADA ID
+// holds only a verified phone and e-mail and a name the person typed; the passport is a separate credential). Before
+// that a ZADA ID was labelled `document`; records signed with it keep that word.
+export const PERSON_ASSURANCE = ['self', 'contact', 'document', 'government']
 // assurance_level, second half: how the key that signs for the person is protected.
 //   software            an exportable or copyable key: a browser key (non-extractable in that browser, but on a shared
 //                       device it is the browser's), or an iPhone keychain key that has a passphrase backup copy
@@ -257,7 +261,7 @@ export function pickIdentity(claims) {
 export function identityForTier(tier, { keyProtection = 'software' } = {}) {
   if (!KEY_PROTECTION.includes(keyProtection)) throw new Error(`unknown key protection "${keyProtection}"`)
   const verified = tier === 'id_verified'
-  return { identity_source: verified ? 'zada_id' : 'none', assurance_level: assuranceLevel(verified ? 'document' : 'self', keyProtection), signature_type: 'device_key' }
+  return { identity_source: verified ? 'zada_id' : 'none', assurance_level: assuranceLevel(verified ? 'contact' : 'self', keyProtection), signature_type: 'device_key' }
 }
 // A permission with no L1 at all (before 17 Oct 2026, or the L1 feature off): nobody was verified, a software key signed.
 export const DEFAULT_IDENTITY = Object.freeze(identityForTier(null))
@@ -682,7 +686,7 @@ export function papCompanyEntryProblems(doc, { servedHost, issuer, service } = {
 //                 expectAmount  { amount, currency } from the company's own terms, in minor units (amount_mismatch when
 //                               the approval states another; an approval that states none passes unless 'amount' is required)
 //                 minAssurance  { person?, key? }: the lowest identity this action takes (13 Nov 2026). person is one of
-//                               self < document < government, key one of software < hardware < hardware_biometric
+//                               self < contact < document < government, key one of software < hardware < hardware_biometric
 //                               (docs/identity-claims.md). An approval below it, or with no assurance_level, is refused
 //                               with identity_too_weak: e.g. { person: 'document' } refuses a browser key nobody verified.
 // The approval is used up (seenJti) only after every check here has passed.

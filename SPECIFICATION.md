@@ -601,6 +601,12 @@ get one decision. So `verifyAgentRequest` takes the other evidence too and retur
 | `mandate` | an AP2 mandate (`mandate.payment.1` / `mandate.checkout.1`, `src/core/ucp.js`) or a Mastercard Verifiable Intent chain (`src/core/vi.js`) | the platform / the card network | the mandate's `sub` / the user |
 | `user_signature` | EXPERIMENTAL (18 Nov 2026), sent only to a Company whose entry says `user_signature: true`, and only when the Approval Service is set to. The person's own device signature: a key-binding presentation (OpenID4VP's `kb+jwt`) of a credential, carried as `user_authorization: { presentation, transaction_data, nonce }` beside `approval`. Checked against the Company's own operation and its own name; the approval names it in `user_authorization_hash` (`src/core/approval-presentation.js`) | the credential's issuer | the thumbprint of the signing key (the same at every Company) |
 
+**The key in a `user_signature` is yours alone (19 Nov 2026).** The person's app makes one key per Company and the
+credential is issued for that key. Another Company receives another key and another credential for the same person.
+So: trust the credential's issuer, not the key. Do not treat the key as a permanent id (a new install of the app
+makes a new one), and do not expect it to match a key seen anywhere else. It is a software key, and the credential's
+`assurance_level` says so; the Approval Service's own approval states how the person's own key is protected.
+
 `src/core/agent-signals.js` makes the checkers from what the Company trusts:
 `agentSignalCheckers({ directories, ap2Keys, viRootKeys, viReferenceKeys })`. A directory the Company does not list
 is never fetched (`directory_not_trusted`). A directory must be a public https name (no IP literal, no local name).

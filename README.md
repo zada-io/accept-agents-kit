@@ -50,7 +50,8 @@ const answer = await verifyAgentRequest(body, storedOperation, {
   seenJti: async (jti, exp) => usedApprovals.checkAndRemember(jti, exp),
   expectAmount: { amount: 600000, currency: 'SEK' },   // from YOUR terms
   require: ['agent', 'amount'],                        // optional: refuse approvals that do not state these
-  minAssurance: { person: 'document' },                 // optional: refuse a person nobody verified (identity_too_weak)
+  minAssurance: { person: 'contact' },                  // optional: refuse a person nobody verified (identity_too_weak);
+                                                        // 'contact' = a ZADA ID (phone and e-mail verified), 'document' = a scanned passport
 })
 if (!answer.ok) return respond(403, { error: 'approval_invalid', reason: answer.error, extension: 'zada.io/signed-approval' })
 answer.agent                    // 'za1:…' the same agent at your shop every time, a different id elsewhere
@@ -111,9 +112,13 @@ else return respond(403, { error: 'extension_required', extension: 'zada.io/sign
 ```
 
 For an action that needs a verified person, pass your minimum: `requestApproval({ …, minAssurance: { person:
-'document' } })` refuses with `assurance_not_offered` before sending anything, because a link approval is a browser key
+'contact' } })` refuses with `assurance_not_offered` before sending anything, because a link approval is a browser key
 (`self/software`). Then do not offer a link: tell the agent the person must approve in their ZADA app. And check every
 approval with the same `minAssurance` in `verifyAgentRequest` (`identity_too_weak`).
+
+**Kit 1.5.0 adds the level `contact`** (self < contact < document < government): a ZADA ID, which proves a verified
+phone number and e-mail address. `document` now means a scanned passport. Kits before 1.5.0 do not know `contact` and
+refuse such a person whenever a `minAssurance.person` is set, so update before you rely on it.
 
 Give the agent `approval_url` only. Keep `collect_token` to yourself. An approval made this way says `input_type:
 software_key` and names no agent: you know a person said yes in a browser, not who they are. Section 11 of the
@@ -161,6 +166,21 @@ The routes can live on another host than your site (a sign-in page on your site,
 pass `endpoints: { authorize, token, revoke }` with the full addresses. The two `.well-known` documents must still be
 served from the issuer and from your domain, and may be static files holding what `metadata()` and
 `protectedResource()` return. `url` in `authenticate` must be the address the agent called.
+
+## When the agent is not connected to ZADA yet (19 Nov 2026)
+
+Most people who arrive will not have ZADA. Say so where an agent will read it, and send the person to one page:
+**`https://agents.zada.io/start`** (get access, open ZADA Home or ZADA Work, connect the assistant; also as plain text
+at `/start.txt`). Three places are enough:
+
+- **Your guide for agents:** "If you do not have the ZADA tools `company_signin` and `company_call`: you can still read
+  what we publish at <your public addresses>. For anything about the customer's own account, tell the customer to
+  connect you to ZADA first: https://agents.zada.io/start . Never ask for a password or a code."
+- **Your `401` answers** on signed-in routes: add a `help` field with the same sentence.
+- **An `llms.txt` on your site** and one page for customers that says what their assistant can do with you and links
+  to the page above.
+
+What you publish for everyone (a catalogue, opening hours) should work with no sign-in and no ZADA at all.
 
 ## Level 1: check an approval
 

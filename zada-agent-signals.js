@@ -202,9 +202,13 @@ export const identitySourceOk = (v) => typeof v === 'string' && (IDENTITY_SOURCE
 
 // assurance_level, first half: how the person was verified.
 //   self        nobody checked who they are (a card on file is a payment fact, not an identity)
-//   document    an identity document was read and checked by software (passport NFC → ZADA ID)
+//   contact     a phone number and an e-mail address were verified; the name is the person's own (a ZADA ID, 30 Nov 2026)
+//   document    an identity document was read and checked by software (a scanned passport: the ZADA Passport)
 //   government  a government identity scheme vouched for them (Singpass, BankID, EUDI PID)
-export const PERSON_ASSURANCE = ['self', 'document', 'government']
+// The order is the ranking (self < contact < document < government). `contact` was added 30 Nov 2026 (a ZADA ID
+// holds only a verified phone and e-mail and a name the person typed; the passport is a separate credential). Before
+// that a ZADA ID was labelled `document`; records signed with it keep that word.
+export const PERSON_ASSURANCE = ['self', 'contact', 'document', 'government']
 // assurance_level, second half: how the key that signs for the person is protected.
 //   software            an exportable or copyable key: a browser key (non-extractable in that browser, but on a shared
 //                       device it is the browser's), or an iPhone keychain key that has a passphrase backup copy
@@ -256,7 +260,7 @@ export function pickIdentity(claims) {
 export function identityForTier(tier, { keyProtection = 'software' } = {}) {
   if (!KEY_PROTECTION.includes(keyProtection)) throw new Error(`unknown key protection "${keyProtection}"`)
   const verified = tier === 'id_verified'
-  return { identity_source: verified ? 'zada_id' : 'none', assurance_level: assuranceLevel(verified ? 'document' : 'self', keyProtection), signature_type: 'device_key' }
+  return { identity_source: verified ? 'zada_id' : 'none', assurance_level: assuranceLevel(verified ? 'contact' : 'self', keyProtection), signature_type: 'device_key' }
 }
 // A permission with no L1 at all (before 17 Oct 2026, or the L1 feature off): nobody was verified, a software key signed.
 export const DEFAULT_IDENTITY = Object.freeze(identityForTier(null))
@@ -681,7 +685,7 @@ export function papCompanyEntryProblems(doc, { servedHost, issuer, service } = {
 //                 expectAmount  { amount, currency } from the company's own terms, in minor units (amount_mismatch when
 //                               the approval states another; an approval that states none passes unless 'amount' is required)
 //                 minAssurance  { person?, key? }: the lowest identity this action takes (13 Nov 2026). person is one of
-//                               self < document < government, key one of software < hardware < hardware_biometric
+//                               self < contact < document < government, key one of software < hardware < hardware_biometric
 //                               (docs/identity-claims.md). An approval below it, or with no assurance_level, is refused
 //                               with identity_too_weak: e.g. { person: 'document' } refuses a browser key nobody verified.
 // The approval is used up (seenJti) only after every check here has passed.
@@ -937,7 +941,9 @@ export const papStepUpRecordClaims = async ({ request, answer, requestClaims, de
 // Minimal X.509 chain verification for the offline verifier — no libraries, no network.
 // Supports ECDSA P-256/SHA-256 and P-384/SHA-384 certificates, which is all the ZADA CA issues
 // [assumption — confirm against the live ZADA root before demo day].
-// NOT checked (PoC): basicConstraints / keyUsage / name constraints / revocation.
+// Every certificate that issues another one in the chain must be a CA (basicConstraints cA, keyUsage keyCertSign
+// when present, pathLenConstraint) — without that, any member's own certificate could issue one for any name.
+// NOT checked (PoC): name constraints / revocation / other critical extensions.
 
 
 function tlv(buf, off) {
@@ -984,6 +990,29 @@ const CURVES = {
   '2b81040022': { namedCurve: 'P-384', size: 48 },
 }
 
+// basicConstraints (2.5.29.19) and keyUsage (2.5.29.15) of a certificate: may it issue other certificates?
+// ca: basicConstraints says cA. pathLen: its pathLenConstraint, or null. certSign: keyUsage has keyCertSign, or null
+// when the certificate carries no keyUsage (RFC 5280 §4.2.1.3: then the key is not restricted).
+function issuingRights(der, tbsChildren) {
+  const out = { ca: false, pathLen: null, certSign: null }
+  const ext = tbsChildren.find((n) => n.tag === 0xa3)
+  if (!ext) return out
+  const [list] = children(der, ext)
+  for (const e of children(der, list)) {
+    const [oid, ...rest] = children(der, e)
+    const id = oidHex(oid)
+    if (id !== '551d13' && id !== '551d0f') continue
+    const inner = tlv(der, rest[rest.length - 1].start) // the OCTET STRING's content
+    if (id === '551d13') {
+      for (const f of children(der, inner)) {
+        if (f.tag === 0x01) out.ca = f.value.length === 1 && f.value[0] !== 0
+        if (f.tag === 0x02) { if (f.value.length !== 1 || f.value[0] > 0x7f) throw new Error('unsupported pathLenConstraint'); out.pathLen = f.value[0] }
+      }
+    } else out.certSign = inner.tag === 0x03 && inner.value.length >= 2 && (inner.value[1] & 0x04) !== 0 // bit 5
+  }
+  return out
+}
+
 export function parseCertificate(der) {
   const cert = tlv(der, 0)
   const [tbs, sigAlg, sigBits] = children(der, cert)
@@ -1002,6 +1031,7 @@ export function parseCertificate(der) {
     der, tbs: tbs.raw, issuer: issuer.raw, subject: subject.raw, spki: spki.raw, curve, hash: alg.hash,
     notBefore: parseTime(notBefore), notAfter: parseTime(notAfter),
     signatureDer: sigBits.value.subarray(1), // skip the BIT STRING unused-bits octet
+    issuing: issuingRights(der, t),
   }
 }
 
@@ -1037,6 +1067,13 @@ export async function verifyChain(x5c, roots, atTime) {
   for (let i = 0; i < chain.length - 1; i++) {
     if (!(await signedBy(chain[i], chain[i + 1]))) throw new Error(`certificate ${i} is not signed by certificate ${i + 1}`)
   }
+  // Only a CA may issue. chain[i] (i ≥ 1) issued chain[i - 1] and has i - 1 CA certificates below it. The pinned roots
+  // are trusted as issuers by being pinned; a certificate handed to us is not.
+  for (let i = 1; i < chain.length; i++) {
+    const { ca, pathLen, certSign } = chain[i].issuing
+    if (!ca || certSign === false) throw new Error(`certificate ${i} is not a CA and cannot issue certificate ${i - 1}`)
+    if (pathLen !== null && pathLen < i - 1) throw new Error(`certificate ${i} may not have ${i - 1} CA certificate(s) below it`)
+  }
   const top = chain[chain.length - 1]
   let anchored = false
   for (const a of anchors) {
@@ -1069,17 +1106,69 @@ export function certDnsNames(der) {
 // ---- sdjwt.js
 // Minimal SD-JWT (flat, top-level disclosures only — which is what Hovi issues and what we need).
 // Compact form:  <issuer-jwt>~<disclosure>~…~<kb-jwt or empty>
+// NESTED DISCLOSURES (1 Dec 2026, docs/selective-rule-disclosure.md step 2). A plain claim may itself hold digests: an
+// object's own `_sd` list (opened by [salt, name, value]) and array elements written {"...": digest} (opened by
+// [salt, value]). This file only COMMITS and CHECKS them; what they mean is the caller's business (terms-v2.js opens a
+// permission's rules). A disclosed value is never searched for further digests: it is data, often an agent's own.
 
 
 
 const salt = () => b64uEncode(crypto.getRandomValues(new Uint8Array(16)))
 
-export async function issueSdJwt({ header, plainClaims, sdClaims = {}, privateKey }) {
+// `nested`: ready-made disclosures whose digests already sit inside plainClaims (see above). Each must be committed
+// there, or nothing is issued: an issuer never hands out a disclosure it did not sign for.
+export async function issueSdJwt({ header, plainClaims, sdClaims = {}, privateKey, nested = [] }) {
   const disclosures = Object.entries(sdClaims).map(([k, v]) => b64uEncode(utf8(JSON.stringify([salt(), k, v]))))
   const digests = await Promise.all(disclosures.map((d) => sha256B64u(d)))
-  const payload = { ...plainClaims, ...(digests.length ? { _sd: digests.sort(), _sd_alg: 'sha-256' } : {}) }
+  if (nested.length) {
+    const committed = nestedDigests(plainClaims), seen = new Set()
+    for (const d of nested) {
+      const digest = await disclosureDigest(d)
+      if (!committed.has(digest)) throw new Error('a nested disclosure is not committed in the claims')
+      if (seen.has(digest)) throw new Error('duplicate nested disclosure')
+      seen.add(digest)
+    }
+  }
+  const payload = { ...plainClaims, ...(digests.length || nested.length ? { _sd: digests.sort(), _sd_alg: 'sha-256' } : {}) }
   const jwt = await signJws(header, payload, privateKey)
-  return `${jwt}~${disclosures.map((d) => `${d}~`).join('')}`
+  return `${jwt}~${[...disclosures, ...nested].map((d) => `${d}~`).join('')}`
+}
+
+// ── Nested disclosures: making, hashing, finding.
+export const newSalt = salt
+export const disclosureDigest = (disclosure) => sha256B64u(disclosure)
+const SD_SALT_RE = /^[A-Za-z0-9_-]{22,86}$/ // 16 to 64 random bytes, base64url
+const sdCheckSalt = (s) => { if (typeof s !== 'string' || !SD_SALT_RE.test(s)) throw new Error('a disclosure salt must be 16 to 64 random bytes, base64url'); return s }
+export const arrayDisclosure = (value, s = salt()) => b64uEncode(utf8(JSON.stringify([sdCheckSalt(s), value])))
+export const propertyDisclosure = (name, value, s = salt()) => b64uEncode(utf8(JSON.stringify([sdCheckSalt(s), name, value])))
+// A disclosure as data: { salt, name?, value, element } (element = an array element, no name). Throws when malformed.
+export function readDisclosure(disclosure) {
+  let a
+  try { a = JSON.parse(fromUtf8(b64uDecode(disclosure))) } catch { throw new Error('malformed disclosure') }
+  if (!Array.isArray(a) || (a.length !== 2 && a.length !== 3) || typeof a[0] !== 'string' || (a.length === 3 && typeof a[1] !== 'string')) throw new Error('malformed disclosure')
+  return a.length === 2 ? { salt: a[0], value: a[1], element: true } : { salt: a[0], name: a[1], value: a[2], element: false }
+}
+export const isPlaceholder = (v) => v !== null && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === 1 && typeof v['...'] === 'string'
+// Every digest committed BELOW the top level of a payload: nested `_sd` lists and array placeholders. Read from the
+// issuer-signed claims only, so a digest found here is one the issuer signed.
+export function nestedDigests(payload) {
+  const out = new Set()
+  const walk = (v, top) => {
+    if (Array.isArray(v)) { for (const e of v) { if (isPlaceholder(e)) out.add(e['...']); else walk(e, false) } return }
+    if (v === null || typeof v !== 'object') return
+    for (const [k, x] of Object.entries(v)) {
+      if (k === '_sd') { if (!top && Array.isArray(x)) for (const d of x) if (typeof d === 'string') out.add(d) } else walk(x, false)
+    }
+  }
+  walk(payload, true)
+  return out
+}
+// Keep the disclosures whose digest is listed (any level); drop the rest and the key binding.
+export async function selectDisclosuresByDigest(compact, digests) {
+  const { issuerJwt, disclosures } = splitSdJwt(compact)
+  const keep = new Set(digests), kept = []
+  for (const d of disclosures) if (keep.has(await disclosureDigest(d))) kept.push(d)
+  return `${issuerJwt}~${kept.map((d) => `${d}~`).join('')}`
 }
 
 export function splitSdJwt(compact) {
@@ -1092,24 +1181,28 @@ export function splitSdJwt(compact) {
 // Keep only the named disclosures (selective disclosure by the holder / pack builder).
 export function selectDisclosures(compact, keep) {
   const { issuerJwt, disclosures } = splitSdJwt(compact)
-  const kept = disclosures.filter((d) => keep.includes(JSON.parse(fromUtf8(b64uDecode(d)))[1]))
+  const kept = disclosures.filter((d) => { const a = JSON.parse(fromUtf8(b64uDecode(d))); return Array.isArray(a) && a.length === 3 && keep.includes(a[1]) }) // by claim name: never an array element
   return `${issuerJwt}~${kept.map((d) => `${d}~`).join('')}`
 }
 
 // Returns the issuer payload with disclosed claims merged in. Throws if any disclosure is not
 // committed to by the issuer-signed _sd list — an injected or edited disclosure must fail.
+// Nested disclosures (see the top of this file) are checked against the digests inside the plain claims and left
+// unopened: the claim they belong to is returned exactly as the issuer signed it.
 export async function resolveClaims(compact) {
   const { issuerJwt, disclosures } = splitSdJwt(compact)
   const { payload } = decodeJws(issuerJwt)
   const committed = new Set(payload._sd ?? [])
+  const nested = nestedDigests(payload) // digests inside plain claims: checked here, opened by whoever reads that claim
   const claims = { ...payload }
   delete claims._sd; delete claims._sd_alg
   const seen = new Set()
   for (const d of disclosures) {
     const digest = await sha256B64u(d)
-    if (!committed.has(digest)) throw new Error('disclosure not committed by issuer')
+    if (!committed.has(digest) && !nested.has(digest)) throw new Error('disclosure not committed by issuer')
     if (seen.has(digest)) throw new Error('duplicate disclosure')
     seen.add(digest)
+    if (!committed.has(digest)) { readDisclosure(d); continue } // nested: well-formed and committed; the claim stays in its signed form
     const arr = JSON.parse(fromUtf8(b64uDecode(d)))
     if (!Array.isArray(arr) || arr.length !== 3 || typeof arr[1] !== 'string') throw new Error('malformed disclosure')
     if (arr[1] in claims) throw new Error(`disclosure collides with claim ${arr[1]}`)
@@ -1213,6 +1306,7 @@ export const TAXONOMY_VERSIONS = TAXONOMY_DATA.versions
 
 
 
+
 export const UCP_VERSION = '2026-08-25'
 export const UCP_CHECKOUT_CAP = 'dev.ucp.shopping.checkout'
 export const UCP_AP2_CAP = 'dev.ucp.common.payment.ap2_mandate'
@@ -1241,6 +1335,18 @@ export async function verifyCheckoutJwt(checkoutJwt, jwk) {
   return { header, checkout: payload }
 }
 export const checkoutHash = (checkoutJwt) => sha256B64u(checkoutJwt)
+
+// ON ACCOUNT (27 Nov 2026). A shop that books a checkout on a company account it holds says so in what it signs: its
+// payment handler for ZADA offers one instrument, { type: 'organisation_account', account }, instead of a card. The
+// platform then sends the checkout mandate and no payment (payment.mode 'buyer_pays'), and the shop puts the order on
+// that account's monthly invoice. Returns { account } for such a checkout, else null (a card, or nothing said).
+export const UCP_ON_ACCOUNT = 'organisation_account'
+export function ucpOnAccount(checkout, handler = 'io.zada.agent') {
+  const hs = checkout?.ucp?.payment_handlers?.[handler]
+  const inst = (Array.isArray(hs) ? hs : []).flatMap((h) => (Array.isArray(h?.available_instruments) ? h.available_instruments : []))
+  if (!inst.length || !inst.every((i) => i?.type === UCP_ON_ACCOUNT)) return null
+  return { account: typeof inst[0].account === 'string' ? inst[0].account.slice(0, 80) : null }
+}
 
 // A UCP checkout, read as ZADA's internal cart (what the mandate check and the offline verifier reason about).
 // Kestrel signs `brand` and `category` inside each item: extension fields (the UCP item schema is open), not UCP core.
@@ -1282,7 +1388,7 @@ export function ucpCheckoutAsCart(checkout, kid, rules) {
     return { sku: li.item?.id, name: li.item?.title, brand: li.item?.brand ?? null, category: pc ? pc.category : li.item?.category, ...(pc ? { declared: pc.declared } : {}), qty: li.quantity, unit_price: li.item?.price, ...(seller ? { seller } : {}) }
   })
   const fees = ucpFees(checkout, items.reduce((n, i) => n + (Number.isSafeInteger(i.qty) && Number.isSafeInteger(i.unit_price) ? i.qty * i.unit_price : 0), 0))
-  return { cart_id: checkout.id, merchant: kid, currency: checkout.currency, total, exp, items, ...(fees.length ? { fees } : {}) }
+  return { cart_id: checkout.id, merchant: kid, currency: checkout.currency, total, exp, items, ...(fees.length ? { fees } : {}), ...(checkout.refund_policy !== undefined ? { refund_policy: checkout.refund_policy } : {}) }
 }
 
 // The SPECIFICS of a checkout (6 Nov 2026): what a dispute turns on — each line's SKU, item, variant, quantity and unit
@@ -1303,8 +1409,9 @@ export function ucpCheckoutSpecifics(checkout, seller) {
   const total = (checkout.totals ?? []).find((t) => t.type === 'total')?.amount
   const lines = checkout.line_items.map((li) => { const seller = ucpLineSeller(li); return { sku: String(li.item?.id ?? ''), item: ucpText(li.item?.title, 200) ?? '', variant: ucpText(li.item?.variant ?? li.item?.variant_title ?? li.item?.option, 120),
       qty: Number.isSafeInteger(li.quantity) ? li.quantity : null, unit_price: Number.isSafeInteger(li.item?.price) ? li.item.price : null, ...(seller ? { seller } : {}) } })
+  const refund = statedRefund(checkout.refund_policy) // 22 Nov 2026: an extension field, like return_terms; named only when stated
   // v2 (10 Nov 2026): the fees beyond the goods (shipping, tax, discounts), and the seller per line where the shop names one
-  return { v: 2, seller: String(seller), checkout_id: String(checkout.id ?? ''), currency: String(checkout.currency ?? ''), total: Number.isSafeInteger(total) ? total : null, return_terms: ucpReturnTerms(checkout),
+  return { v: 2, seller: String(seller), checkout_id: String(checkout.id ?? ''), currency: String(checkout.currency ?? ''), total: Number.isSafeInteger(total) ? total : null, return_terms: ucpReturnTerms(checkout), ...(refund ? { refund } : {}),
     fees: ucpFees(checkout, lines.reduce((n, l) => n + (Number.isSafeInteger(l.qty) && Number.isSafeInteger(l.unit_price) ? l.qty * l.unit_price : 0), 0)), lines }
 }
 
@@ -2230,6 +2337,16 @@ export async function signHoldAnswerPresentation({ principal, intentHash, operat
   return signApprovalPresentation({ principal, privateKey, shown, inputType, ...(now !== undefined ? { now } : {}),
     transactionData: await holdAnswerTransactionData({ intentHash, operation }), aud: holdAnswerAudience(operation, issuer), nonce: intentHash })
 }
+// THE COMPANY'S COPY (19 Nov 2026, docs/device-signed-approval.md § One key per company). What a company receives is
+// never the hold answer above: that one is made with the person's own key and their one credential, and would show
+// the same key to every company. The app makes a SECOND signature for the company with a key it made for that company
+// alone and a credential issued for that key. Its items are the company's operation only (nothing of ZADA's), its
+// audience is the company, its nonce the same challenge. A company checks it with verifyCarriedOperationApproval.
+export const companyApprovalTransactionData = async (operation) => [await approvalOperationData(operation)]
+export async function signCompanyApprovalPresentation({ principal, privateKey, operation, nonce, inputType, now }) {
+  if (!holdAnswerCoversOperation(operation) || !apStr(operation.audience)) throw papFail('malformed', 'this operation has nothing a company can check')
+  return signApprovalPresentation({ principal, privateKey, inputType, ...(now !== undefined ? { now } : {}), transactionData: await companyApprovalTransactionData(operation), aud: operation.audience, nonce })
+}
 // Is this credential bound to this key? UNVERIFIED read: the app asks before it signs, so it does not send an answer the
 // service is bound to refuse (a credential issued for a key that was since replaced).
 export async function approvalCredentialBoundTo(principal, did) {
@@ -2249,7 +2366,7 @@ export function approvalSignatureShareLine(parameters, offer) {
   const op = parameters && typeof parameters === 'object' ? parameters.operation : null
   if (!offer || offer.forward !== true || !holdAnswerCoversOperation(op) || op.company_asks_user_signature !== true) return null // an operation with no shared hash is signed, but nothing can go to the company
   const company = apStr(op.company_name, 120) ? op.company_name : String(op.company ?? 'the company')
-  return `Approving also sends ${company} your own signature and your ZADA credential, so it can check your approval itself. The credential does not carry your name. It shows the same key to every company that asks for it.`
+  return `Approving also sends ${company} your own signature and a ZADA credential made for ${company} alone, so it can check your approval itself. The credential does not carry your name, and no other company receives the same key.`
 }
 
 // ---- agent-signals.js
